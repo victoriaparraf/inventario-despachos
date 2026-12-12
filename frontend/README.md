@@ -32,21 +32,28 @@ src/
 ├── app/                  ← una carpeta por ruta (App Router)
 │   ├── layout.tsx        ← marco común de todas las pantallas: cabecera y menú
 │   ├── globals.css       ← importa Tailwind y estilos base
-│   └── page.tsx          ← "/" (dashboard)
+│   ├── page.tsx          ← "/" (dashboard)
+│   └── productos/
+│       ├── page.tsx      ← "/productos": listado con buscador
+│       └── [id]/page.tsx ← "/productos/<id>": detalle, historial y entrada de mercancía
 ├── components/           ← piezas visuales reutilizables; no saben de dónde vienen los datos
 │   ├── menu-principal.tsx
 │   ├── estados.tsx       ← Cargando, MensajeError y Vacio
 │   ├── seccion.tsx
 │   ├── tarjeta-indicador.tsx
-│   └── etiqueta-movimiento.tsx
+│   ├── etiqueta-movimiento.tsx
+│   ├── tabla-movimientos.tsx
+│   └── formulario-entrada.tsx  ← con validación y clave de idempotencia
 └── lib/                  ← lo que no es visual
     ├── api.ts            ← ÚNICO lugar que llama a la API
     ├── tipos.ts          ← forma de los datos que devuelve la API
     ├── use-datos.ts      ← hook para pedir datos y manejar cargando / error
-    └── formato.ts        ← fechas y nombres legibles
+    ├── formato.ts        ← fechas y nombres legibles
+    ├── validaciones.ts   ← validaciones de formularios (cantidad entera > 0…)
+    └── clave-idempotencia.ts ← genera la Idempotency-Key de las entradas
 ```
 
-Las rutas siguen las carpetas: `src/app/productos/page.tsx` será `/productos` y `src/app/productos/[id]/page.tsx` será `/productos/<id>`.
+Las rutas siguen las carpetas: `src/app/productos/page.tsx` es `/productos` y `src/app/productos/[id]/page.tsx` es `/productos/<id>` (los corchetes marcan una parte variable de la ruta).
 
 ## Cómo se pide un dato
 

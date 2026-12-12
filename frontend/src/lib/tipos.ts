@@ -16,6 +16,43 @@ export interface RespuestaError {
   detalles?: unknown;
 }
 
+// --- Productos (GET /productos, GET /productos/:id) ---
+
+export interface Producto {
+  id: string;
+  codigo: string;
+  nombre: string;
+  descripcion: string | null;
+  /** Unidades que hay en el almacén. */
+  fisico: number;
+  /** Unidades comprometidas por solicitudes confirmadas. */
+  reservado: number;
+  /** fisico - reservado: lo que todavía se puede reservar. */
+  disponible: number;
+}
+
+/** Un movimiento del historial de un producto (GET /productos/:id/movimientos). */
+export interface Movimiento {
+  id: string;
+  tipo: TipoMovimiento;
+  cantidad: number;
+  fecha: string;
+  /** Solicitud que lo originó (RESERVA, LIBERACION, SALIDA). */
+  solicitudId: string | null;
+  solicitudCodigo: string | null;
+  /** Clave con la que se registró una ENTRADA. */
+  claveIdempotencia: string | null;
+  nota: string | null;
+}
+
+/** Respuesta de POST /productos/:id/entradas. */
+export interface EntradaRegistrada {
+  movimiento: Movimiento;
+  producto: Producto;
+  /** false si la misma clave ya se había usado: la API devolvió la entrada original. */
+  esNueva: boolean;
+}
+
 // --- Dashboard (GET /dashboard) ---
 
 export interface ProductoSinDisponibilidad {

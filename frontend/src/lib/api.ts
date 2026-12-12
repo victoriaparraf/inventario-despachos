@@ -1,4 +1,10 @@
-import type { Dashboard, RespuestaError } from "./tipos";
+import type {
+  Dashboard,
+  EntradaRegistrada,
+  Movimiento,
+  Producto,
+  RespuestaError,
+} from "./tipos";
 
 /**
  * ÚNICO lugar del frontend que habla con la API (ADR-0001).
@@ -23,10 +29,13 @@ export class ErrorDeApi extends Error {
 }
 
 /**
- * Hace la petición y devuelve el JSON ya tipado.
+ * Hace la petición y devuelve el código HTTP y el JSON ya tipado.
  * Si la API responde un error (400, 404, 409…), lanza ErrorDeApi con su mensaje.
  */
-async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
+async function enviar<T>(
+  ruta: string,
+  opciones: RequestInit = {},
+): Promise<{ estado: number; cuerpo: T }> {
   let respuesta: Response;
   try {
     respuesta = await fetch(`${URL_API}${ruta}`, {
@@ -56,9 +65,48 @@ async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
       error?.detalles,
     );
   }
-  return cuerpo as T;
+  return { estado: respuesta.status, cuerpo: cuerpo as T };
+}
+
+/** Igual que enviar, pero devuelve solo el JSON: es lo que se necesita casi siempre. */
+async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
+  return (await enviar<T>(ruta, opciones)).cuerpo;
 }
 
 export const api = {
   obtenerDashboard: () => pedir<Dashboard>("/dashboard"),
+
+  /** Sin texto devuelve todos. URLSearchParams escapa el texto para ponerlo en la URL. */
+  buscarProductos: (busqueda = "") => {
+    const query = busqueda.trim()
+      ? `?${new URLSearchParams({ busqueda: busqueda.trim() })}`
+      : "";
+    return pedir<Producto[]>(`/productos${query}`);
+  },
+
+  obtenerProducto: (id: string) => pedir<Producto>(`/productos/${id}`),
+
+  listarMovimientos: (productoId: string) =>
+    pedir<Movimiento[]>(`/productos/${productoId}/movimientos`),
+
+  /**
+   * Registra una entrada de mercancía (CU-02). `clave` va en la cabecera
+   * Idempotency-Key: si la misma clave llega dos veces, la API no suma de nuevo
+   * y responde 200 con la entrada original en vez de 201 (D-17).
+   */
+  registrarEntrada: async (
+    productoId: string,
+    datos: { cantidad: number; nota?: string },
+    clave: string,
+  ): Promise<EntradaRegistrada> => {
+    const { estado, cuerpo } = await enviar<Omit<EntradaRegistrada, "esNueva">>(
+      `/productos/${productoId}/entradas`,
+      {
+        method: "POST",
+        body: JSON.stringify(datos),
+        headers: { "Idempotency-Key": clave },
+      },
+    );
+    return { ...cuerpo, esNueva: estado === 201 };
+  },
 };

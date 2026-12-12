@@ -48,7 +48,7 @@ export default function PaginaDashboard() {
           titulo="Sin disponibilidad"
           valor={datos.productosSinDisponibilidad.length}
           descripcion="Productos con disponible 0"
-          destacado
+          resaltar={datos.productosSinDisponibilidad.length > 0}
         />
       </div>
 

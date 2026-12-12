@@ -3,20 +3,20 @@ export function TarjetaIndicador({
   titulo,
   valor,
   descripcion,
-  destacado = false,
+  resaltar = false,
 }: {
   titulo: string;
   valor: number;
   descripcion: string;
-  /** Pinta el número en ámbar para llamar la atención (por ejemplo, productos agotados). */
-  destacado?: boolean;
+  /** Pinta el número en ámbar para llamar la atención (por ejemplo, un disponible en 0). */
+  resaltar?: boolean;
 }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
       <p className="text-sm font-medium text-slate-500">{titulo}</p>
       <p
-        className={`mt-2 text-3xl font-semibold ${
-          destacado && valor > 0 ? "text-amber-600" : "text-slate-900"
+        className={`mt-2 text-2xl font-semibold sm:text-3xl ${
+          resaltar ? "text-amber-600" : "text-slate-900"
         }`}
       >
         {valor}
