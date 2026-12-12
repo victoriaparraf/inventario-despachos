@@ -6,6 +6,8 @@ import {
   validarEntorno,
 } from './comun/infraestructura/config/entorno';
 import { opcionesBaseDeDatos } from './comun/infraestructura/database/opciones-base-de-datos';
+import { ComunModule } from './comun/comun.module';
+import { InventarioModule } from './inventario/inventario.module';
 import { SaludModule } from './salud/salud.module';
 
 @Module({
@@ -28,7 +30,9 @@ import { SaludModule } from './salud/salud.module';
           POSTGRES_DB: config.get('POSTGRES_DB', { infer: true }),
         }),
     }),
+    ComunModule,
     SaludModule,
+    InventarioModule,
   ],
 })
 export class AppModule {}

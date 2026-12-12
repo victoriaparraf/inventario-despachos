@@ -69,23 +69,29 @@ src/
 ├── main.ts                       ← arranque
 ├── app.module.ts                 ← módulo raíz: configuración, conexión TypeORM y módulos
 ├── comun/
+│   ├── comun.module.ts           ← módulo global que comparte Transacciones
 │   ├── dominio/errores/          ← ErrorDeDominio (base de los errores de negocio) y NoEncontrado
 │   └── infraestructura/
 │       ├── config/               ← entorno.ts, configurar-app.ts (prefijo, validación, filtro), configurar-swagger.ts
-│       ├── database/             ← conexión, data-source de la CLI, seed y migrations/
+│       ├── database/             ← conexión, Transacciones, data-source de la CLI, seed y migrations/
 │       ├── dto/                  ← RespuestaError (forma de todos los errores)
 │       ├── excepciones/          ← EntradaInvalida (400 de validación)
 │       └── filtros/              ← FiltroDeErrores (errores → 400/404/409/500)
 ├── salud/                        ← GET /api/v1/salud
-├── inventario/
-│   ├── dominio/enums/            ← tipos de movimiento
-│   └── infraestructura/typeorm/  ← producto, existencia, movimiento_inventario
+├── inventario/                   ← GET /productos, /productos/:id, /productos/:id/movimientos y POST /productos/:id/entradas
+│   ├── aplicacion/               ← servicios: buscar, obtener, listar movimientos, registrar entrada
+│   ├── dominio/                  ← entidad Existencia (reglas), errores, enums e interfaces de repositorio
+│   └── infraestructura/          ← controlador, DTO, repositorios y entidades TypeORM
 └── solicitudes/
     ├── dominio/enums/            ← estados de la solicitud
     └── infraestructura/typeorm/  ← solicitud_despacho, detalle_solicitud, historial_estado_solicitud
 ```
 
-Las capas de aplicación, el dominio con reglas, los controladores y el módulo `dashboard` se agregan en los siguientes pasos.
+Las capas de aplicación y dominio de solicitudes y el módulo `dashboard` se agregan en los siguientes pasos.
+
+## Transacciones
+
+Un servicio que modifica datos envuelve su trabajo en `transacciones.ejecutar(async () => { ... })`. Todo lo que hagan los repositorios dentro va en la misma transacción: si algo falla, se revierte todo. Los repositorios toman la conexión de `transacciones.manager`, así que las interfaces del dominio no dependen de TypeORM.
 
 ## Esquema y migraciones
 
