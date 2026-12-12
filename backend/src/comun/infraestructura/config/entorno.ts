@@ -10,6 +10,8 @@ export interface Entorno {
   POSTGRES_USER: string;
   POSTGRES_PASSWORD: string;
   POSTGRES_DB: string;
+  /** Origen del frontend al que se le permite llamar a la API desde el navegador (CORS). */
+  FRONTEND_URL: string;
 }
 
 const REQUERIDAS = [
@@ -21,6 +23,7 @@ const REQUERIDAS = [
 ] as const;
 
 const PUERTO_API_POR_DEFECTO = 3001;
+const FRONTEND_URL_POR_DEFECTO = 'http://localhost:3000';
 
 /**
  * Falla al arrancar si falta una variable o un puerto no es un número válido.
@@ -41,6 +44,7 @@ export function validarEntorno(config: Record<string, unknown>): Entorno {
     POSTGRES_USER: String(config.POSTGRES_USER),
     POSTGRES_PASSWORD: String(config.POSTGRES_PASSWORD),
     POSTGRES_DB: String(config.POSTGRES_DB),
+    FRONTEND_URL: String(config.FRONTEND_URL ?? FRONTEND_URL_POR_DEFECTO),
   };
 }
 

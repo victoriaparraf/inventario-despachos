@@ -52,7 +52,7 @@ El enunciado deja el stack libre, pero pide justificarlo. La justificación comp
 inventario-despachos/
 ├── README.md              ← este archivo: decisiones y cómo ejecutar
 ├── backend/               ← API REST en NestJS (pendiente)
-├── frontend/              ← aplicación web en Next.js (pendiente)
+├── frontend/              ← aplicación web en Next.js
 └── docs/
     ├── README.md          ← índice de la documentación
     ├── requisitos.md      ← RF, RN, reglas adicionales, actores e historias

@@ -14,9 +14,13 @@ async function bootstrap() {
   configurarApp(app);
   configurarSwagger(app);
 
-  const puerto = app
-    .get<ConfigService<Entorno, true>>(ConfigService)
-    .get('PORT', { infer: true });
+  const config = app.get<ConfigService<Entorno, true>>(ConfigService);
+
+  // CORS: el frontend corre en otro origen (otro puerto) y llama a la API desde el
+  // navegador. Sin esto, el navegador bloquea las respuestas. Solo se permite ese origen.
+  app.enableCors({ origin: config.get('FRONTEND_URL', { infer: true }) });
+
+  const puerto = config.get('PORT', { infer: true });
   await app.listen(puerto);
 
   const logger = new Logger('Bootstrap');

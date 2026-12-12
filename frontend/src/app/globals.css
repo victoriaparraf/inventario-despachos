@@ -1,0 +1,6 @@
+/* Tailwind: genera solo las clases que se usan en los componentes (bg-white, p-4, md:grid-cols-2…). */
+@import "tailwindcss";
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}

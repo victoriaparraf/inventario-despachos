@@ -14,6 +14,7 @@ describe('validarEntorno', () => {
       ...completo,
       DB_PORT: 5433,
       PORT: 3001,
+      FRONTEND_URL: 'http://localhost:3000',
     });
   });
 

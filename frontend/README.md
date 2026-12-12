@@ -1,3 +1,59 @@
 # Frontend
 
-Aplicación web en Next.js con Tailwind CSS. Pendiente: se crea en la fase de implementación. Ver [arquitectura](../docs/diagramas/arquitectura.md#vista-del-frontend).
+Aplicación web en Next.js (App Router) con TypeScript y Tailwind CSS. Solo consume la API del backend: no tiene reglas de negocio ni base de datos. Ver [arquitectura](../docs/diagramas/arquitectura.md#vista-del-frontend).
+
+## Requisitos
+
+- Node.js LTS y npm.
+- La API levantada (ver [backend/README.md](../backend/README.md)). Por defecto se espera en `http://localhost:3001/api/v1`.
+
+## Comandos
+
+Desde `frontend/`:
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm install` | Instala dependencias |
+| `npm run dev` | Arranca en modo desarrollo en `http://localhost:3000`. Al guardar un archivo, la página se actualiza sola |
+| `npm run build` | Compila la versión de producción |
+| `npm start` | Ejecuta la versión compilada |
+| `npm run lint` | Lint con ESLint (reglas de Next.js y de React) |
+
+Si la API está en otra dirección, se indica con la variable `NEXT_PUBLIC_API_URL`, por ejemplo en un archivo `frontend/.env.local`:
+
+```
+NEXT_PUBLIC_API_URL=http://localhost:3002/api/v1
+```
+
+## Estructura
+
+```text
+src/
+├── app/                  ← una carpeta por ruta (App Router)
+│   ├── layout.tsx        ← marco común de todas las pantallas: cabecera y menú
+│   ├── globals.css       ← importa Tailwind y estilos base
+│   └── page.tsx          ← "/" (dashboard)
+├── components/           ← piezas visuales reutilizables; no saben de dónde vienen los datos
+│   ├── menu-principal.tsx
+│   ├── estados.tsx       ← Cargando, MensajeError y Vacio
+│   ├── seccion.tsx
+│   ├── tarjeta-indicador.tsx
+│   └── etiqueta-movimiento.tsx
+└── lib/                  ← lo que no es visual
+    ├── api.ts            ← ÚNICO lugar que llama a la API
+    ├── tipos.ts          ← forma de los datos que devuelve la API
+    ├── use-datos.ts      ← hook para pedir datos y manejar cargando / error
+    └── formato.ts        ← fechas y nombres legibles
+```
+
+Las rutas siguen las carpetas: `src/app/productos/page.tsx` será `/productos` y `src/app/productos/[id]/page.tsx` será `/productos/<id>`.
+
+## Cómo se pide un dato
+
+Las pantallas son componentes de cliente (`"use client"`): el navegador descarga la página y luego pide los datos a la API.
+
+1. La página llama a `useDatos(api.obtenerDashboard)`.
+2. `useDatos` hace la petición después de que la página aparece y devuelve `{ datos, error, cargando, recargar }`.
+3. La página muestra `<Cargando />`, `<MensajeError />` o los datos según el caso.
+
+La API acepta llamadas del navegador solo desde la dirección del frontend (CORS), configurada en el backend con `FRONTEND_URL`.
