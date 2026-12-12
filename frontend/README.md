@@ -33,9 +33,13 @@ src/
 │   ├── layout.tsx        ← marco común de todas las pantallas: cabecera y menú
 │   ├── globals.css       ← importa Tailwind y estilos base
 │   ├── page.tsx          ← "/" (dashboard)
-│   └── productos/
-│       ├── page.tsx      ← "/productos": listado con buscador
-│       └── [id]/page.tsx ← "/productos/<id>": detalle, historial y entrada de mercancía
+│   ├── productos/
+│   │   ├── page.tsx      ← "/productos": listado con buscador
+│   │   └── [id]/page.tsx ← "/productos/<id>": detalle, historial y entrada de mercancía
+│   └── solicitudes/
+│       ├── page.tsx      ← "/solicitudes": listado con filtro por estado
+│       ├── nueva/page.tsx ← "/solicitudes/nueva": crear un borrador
+│       └── [id]/page.tsx ← "/solicitudes/<id>": detalle, historial y acciones
 ├── components/           ← piezas visuales reutilizables; no saben de dónde vienen los datos
 │   ├── menu-principal.tsx
 │   ├── estados.tsx       ← Cargando, MensajeError y Vacio
@@ -43,14 +47,18 @@ src/
 │   ├── tarjeta-indicador.tsx
 │   ├── etiqueta-movimiento.tsx
 │   ├── tabla-movimientos.tsx
-│   └── formulario-entrada.tsx  ← con validación y clave de idempotencia
+│   ├── formulario-entrada.tsx  ← con validación y clave de idempotencia
+│   ├── etiqueta-estado.tsx
+│   ├── editor-renglones.tsx    ← filas producto + cantidad (crear y editar)
+│   └── editar-renglones.tsx    ← edición de un borrador dentro del detalle
 └── lib/                  ← lo que no es visual
     ├── api.ts            ← ÚNICO lugar que llama a la API
     ├── tipos.ts          ← forma de los datos que devuelve la API
     ├── use-datos.ts      ← hook para pedir datos y manejar cargando / error
     ├── formato.ts        ← fechas y nombres legibles
     ├── validaciones.ts   ← validaciones de formularios (cantidad entera > 0…)
-    └── clave-idempotencia.ts ← genera la Idempotency-Key de las entradas
+    ├── clave-idempotencia.ts ← genera la Idempotency-Key de las entradas
+    └── acciones-solicitud.ts ← qué botones mostrar en cada estado
 ```
 
 Las rutas siguen las carpetas: `src/app/productos/page.tsx` es `/productos` y `src/app/productos/[id]/page.tsx` es `/productos/<id>` (los corchetes marcan una parte variable de la ruta).

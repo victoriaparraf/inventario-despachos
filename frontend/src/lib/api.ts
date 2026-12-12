@@ -2,8 +2,12 @@ import type {
   Dashboard,
   EntradaRegistrada,
   Movimiento,
+  EstadoSolicitud,
   Producto,
+  RenglonNuevo,
   RespuestaError,
+  SolicitudDetalle,
+  SolicitudResumen,
 } from "./tipos";
 
 /**
@@ -109,4 +113,39 @@ export const api = {
     );
     return { ...cuerpo, esNueva: estado === 201 };
   },
+
+  listarSolicitudes: (estado?: EstadoSolicitud) =>
+    pedir<SolicitudResumen[]>(
+      `/solicitudes${estado ? `?${new URLSearchParams({ estado })}` : ""}`,
+    ),
+
+  obtenerSolicitud: (id: string) =>
+    pedir<SolicitudDetalle>(`/solicitudes/${id}`),
+
+  /** Crea un borrador (CU-04). No toca el inventario. */
+  crearSolicitud: (datos: {
+    solicitante: string;
+    observaciones?: string;
+    detalles: RenglonNuevo[];
+  }) =>
+    pedir<SolicitudDetalle>("/solicitudes", {
+      method: "POST",
+      body: JSON.stringify(datos),
+    }),
+
+  /** Reemplaza todos los renglones de un borrador. */
+  actualizarRenglones: (id: string, detalles: RenglonNuevo[]) =>
+    pedir<SolicitudDetalle>(`/solicitudes/${id}/detalles`, {
+      method: "PUT",
+      body: JSON.stringify({ detalles }),
+    }),
+
+  /**
+   * Confirmar, cancelar o despachar (CU-05, CU-06, CU-07). Si la acción no se
+   * puede hacer en el estado actual, la API responde 409 y aquí se lanza ErrorDeApi.
+   */
+  cambiarEstado: (id: string, accion: AccionSolicitud) =>
+    pedir<SolicitudDetalle>(`/solicitudes/${id}/${accion}`, { method: "POST" }),
 };
+
+export type AccionSolicitud = "confirmar" | "cancelar" | "despachar";

@@ -1,4 +1,4 @@
-import type { TipoMovimiento } from "./tipos";
+import type { EstadoSolicitud, TipoMovimiento } from "./tipos";
 
 const FORMATO_FECHA = new Intl.DateTimeFormat("es", {
   dateStyle: "short",
@@ -16,4 +16,12 @@ export const NOMBRE_MOVIMIENTO: Record<TipoMovimiento, string> = {
   RESERVA: "Reserva",
   LIBERACION: "Liberación",
   SALIDA: "Salida",
+};
+
+/** Nombre legible de cada estado de solicitud. */
+export const NOMBRE_ESTADO: Record<EstadoSolicitud, string> = {
+  BORRADOR: "Borrador",
+  CONFIRMADA: "Confirmada",
+  CANCELADA: "Cancelada",
+  DESPACHADA: "Despachada",
 };
