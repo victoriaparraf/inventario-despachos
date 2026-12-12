@@ -4,7 +4,7 @@ Sistema web interno para que una empresa de distribución gestione su **inventar
 
 Es la solución a la prueba técnica *Full Stack Developer Jr. · Inventario y gestión de despachos* de Byte Services. El enunciado evalúa más el razonamiento que la cantidad de código, así que este README explica **de dónde sale cada regla y cada decisión**.
 
-> **Estado actual: fase de diseño.** El repositorio tiene la estructura del monorepo y la documentación de análisis y diseño. El código de `backend/` y `frontend/` todavía no existe. Las secciones marcadas como *pendiente* se completan durante la implementación.
+> **Estado actual:** la API y la web están implementadas y se levantan juntas con Docker Compose. Faltan tres textos de la entrega: el cuestionario de dominio, las limitaciones y el uso de IA (ver [Pendiente en este README](#pendiente-en-este-readme)).
 
 ## Contenido
 
@@ -12,6 +12,8 @@ Es la solución a la prueba técnica *Full Stack Developer Jr. · Inventario y g
 - [Stack tecnológico](#stack-tecnológico)
 - [Estructura del repositorio](#estructura-del-repositorio)
 - [Cómo ejecutar](#cómo-ejecutar)
+- [Datos de prueba](#datos-de-prueba)
+- [Pruebas automatizadas](#pruebas-automatizadas)
 - [Documentación](#documentación)
 - [Criterio para tomar decisiones](#criterio-para-tomar-decisiones)
 - [Decisiones de dominio](#decisiones-de-dominio)
@@ -51,8 +53,10 @@ El enunciado deja el stack libre, pero pide justificarlo. La justificación comp
 ```
 inventario-despachos/
 ├── README.md              ← este archivo: decisiones y cómo ejecutar
-├── backend/               ← API REST en NestJS (pendiente)
-├── frontend/              ← aplicación web en Next.js
+├── docker-compose.yml     ← base de datos, API y web con un solo comando
+├── .env.example           ← variables de entorno (copiar a .env)
+├── backend/               ← API REST en NestJS (ver backend/README.md)
+├── frontend/              ← aplicación web en Next.js (ver frontend/README.md)
 └── docs/
     ├── README.md          ← índice de la documentación
     ├── requisitos.md      ← RF, RN, reglas adicionales, actores e historias
@@ -71,12 +75,47 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Con eso quedan arriba PostgreSQL y la API. Al arrancar, la API aplica las migraciones y carga los datos de prueba (solo la primera vez).
+Con eso quedan arriba tres servicios, en orden: PostgreSQL, la API (espera a que la base esté lista) y la web (espera a que la API esté lista). Al arrancar, la API aplica las migraciones y carga los datos de prueba (solo la primera vez).
 
-- API: http://localhost:3001/api/v1 (comprobación: `/api/v1/salud`)
-- Documentación Swagger: http://localhost:3001/api/docs
+- **Web:** http://localhost:3000
+- **API:** http://localhost:3001/api/v1 (comprobación: `/api/v1/salud`)
+- **Documentación de los endpoints (Swagger):** http://localhost:3001/api/docs
 
-El frontend se agrega a este mismo `docker compose` en el paso del frontend. Para desarrollar la API sin Docker, ver [backend/README.md](backend/README.md).
+Si algún puerto está ocupado, cámbialo en `.env`: `DB_PORT` (por defecto 5433), `BACKEND_PORT` (3001) y `FRONTEND_PORT` (3000). Después de cambiar `BACKEND_PORT` hay que reconstruir la web (`docker compose up --build`), porque la dirección de la API queda escrita en su código al compilar.
+
+Para empezar de cero (borra los datos): `docker compose down -v`.
+
+Para desarrollar sin Docker, ver [backend/README.md](backend/README.md) y [frontend/README.md](frontend/README.md).
+
+## Datos de prueba
+
+El seed carga 10 productos, cada uno con una `ENTRADA` inicial en su historial. Están pensados para probar los casos importantes:
+
+| Producto | Físico | Para probar |
+| --- | --- | --- |
+| ARR-001 Arroz blanco 1 kg | 500 | Flujo normal |
+| ACE-001 Aceite de girasol 1 L | 240 | Flujo normal |
+| HAR-001 Harina de maíz 1 kg | 320 | Flujo normal |
+| AZU-001 Azúcar refinada 1 kg | 150 | Flujo normal |
+| CAF-001 Café molido 500 g | 60 | Flujo normal |
+| PAS-001 Pasta corta 500 g | 35 | Flujo normal |
+| LEC-001 Leche en polvo 400 g | 10 | Concurrencia: dos solicitudes de 7 compiten por 10 (`backend/scripts/demo-concurrencia.sh`) |
+| ATU-001 Atún en lata 170 g | 4 | Inventario insuficiente: pedir más de 4 y confirmar |
+| DET-001 Detergente en polvo 1 kg | 0 | Sin disponibilidad (aparece en el dashboard) |
+| JAB-001 Jabón de tocador 3 unidades | 0 | Sin disponibilidad (aparece en el dashboard) |
+
+No se cargan solicitudes: se crean desde la web para recorrer el flujo completo.
+
+## Pruebas automatizadas
+
+Se ejecutan desde `backend/` y necesitan la base de Docker encendida (`docker compose up -d db`):
+
+```bash
+npm test           # pruebas unitarias del dominio y los servicios
+npm run test:e2e   # la API real contra PostgreSQL real
+```
+
+Las pruebas e2e usan una base aparte (`inventario_pruebas`) que se borra y se recrea en cada ejecución, así que no tocan los datos de desarrollo. Incluyen las 4 pruebas que pide el enunciado; la de concurrencia lanza dos confirmaciones a la vez y comprueba que solo una reserva. Detalle en [backend/README.md](backend/README.md).
 
 ## Documentación
 
@@ -138,9 +177,6 @@ Todas las decisiones siguen la misma regla, en este orden:
 
 ## Pendiente en este README
 
-Estas secciones se completan con la implementación:
-
-- Instrucciones de ejecución del frontend y variables de entorno.
-- Datos de prueba que carga el seed.
-- Enlace a la documentación Swagger de los endpoints.
-- Cuestionario de dominio, limitaciones y uso de IA.
+- Cuestionario de dominio (sección 7 del enunciado).
+- Limitaciones y deuda técnica (sección 11).
+- Uso de IA (sección 10).

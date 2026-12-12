@@ -72,3 +72,11 @@ Las pantallas son componentes de cliente (`"use client"`): el navegador descarga
 3. La página muestra `<Cargando />`, `<MensajeError />` o los datos según el caso.
 
 La API acepta llamadas del navegador solo desde la dirección del frontend (CORS), configurada en el backend con `FRONTEND_URL`.
+
+## Imagen Docker
+
+`docker compose up --build` (desde la raíz) construye la web con el [Dockerfile](Dockerfile):
+
+- `output: "standalone"` (en `next.config.ts`) hace que `next build` deje en `.next/standalone` un `server.js` con solo lo necesario para ejecutar. La imagen copia eso más `.next/static` y `public`, y arranca con `node server.js`.
+- `NEXT_PUBLIC_API_URL` se pasa como *build arg*: Next.js escribe su valor dentro del JavaScript al compilar. Por eso cambiar el puerto de la API exige reconstruir la imagen.
+- La base es `node:24-slim` y no Alpine: en Alpine la compilación del CSS falla porque Turbopack no carga el binario nativo de lightningcss (lo usa Tailwind).

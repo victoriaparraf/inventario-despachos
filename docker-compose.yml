@@ -1,5 +1,4 @@
-# Servicios del sistema: base de datos y API.
-# La web (frontend) se agrega en el paso del frontend.
+# Servicios del sistema: base de datos, API y web.
 #
 #   docker compose up -d --build     levanta todo
 #   docker compose up -d db          solo la base (para desarrollar la API con npm run start:dev)
@@ -41,6 +40,8 @@ services:
       DB_HOST: db
       DB_PORT: 5432
       PORT: 3001
+      # La API solo acepta llamadas del navegador que vengan de la web (CORS).
+      FRONTEND_URL: http://localhost:${FRONTEND_PORT:-3000}
     ports:
       - "127.0.0.1:${BACKEND_PORT:-3001}:3001"
     healthcheck:
@@ -53,6 +54,20 @@ services:
       timeout: 3s
       retries: 5
       start_period: 15s
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Es el NAVEGADOR quien llama a la API, no el contenedor: por eso es la
+        # dirección publicada en esta máquina (localhost), no "backend".
+        NEXT_PUBLIC_API_URL: http://localhost:${BACKEND_PORT:-3001}/api/v1
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
 
 volumes:
   db-data:
