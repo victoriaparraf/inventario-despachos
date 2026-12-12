@@ -5,8 +5,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
-import { ErrorDeDominio, NoEncontrado } from '../../dominio/error-de-dominio';
-import { EntradaInvalida } from './entrada-invalida';
+import {
+  ErrorDeDominio,
+  NoEncontrado,
+} from '../../dominio/errores/error-de-dominio';
+import { EntradaInvalida } from '../excepciones/entrada-invalida';
 import { FiltroDeErrores } from './filtro-de-errores';
 
 class ConflictoDePrueba extends ErrorDeDominio {

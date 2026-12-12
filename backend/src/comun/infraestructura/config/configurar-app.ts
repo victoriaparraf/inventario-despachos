@@ -1,6 +1,6 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import { EntradaInvalida } from './comun/infraestructura/http/entrada-invalida';
-import { FiltroDeErrores } from './comun/infraestructura/http/filtro-de-errores';
+import { EntradaInvalida } from '../excepciones/entrada-invalida';
+import { FiltroDeErrores } from '../filtros/filtro-de-errores';
 
 /**
  * Configuración HTTP común. La usan main.ts y las pruebas e2e,

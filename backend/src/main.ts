@@ -2,9 +2,12 @@ import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import type { Entorno } from './config/entorno';
-import { configurarApp } from './configurar-app';
-import { configurarSwagger, RUTA_DOCUMENTACION } from './configurar-swagger';
+import type { Entorno } from './comun/infraestructura/config/entorno';
+import { configurarApp } from './comun/infraestructura/config/configurar-app';
+import {
+  configurarSwagger,
+  RUTA_DOCUMENTACION,
+} from './comun/infraestructura/config/configurar-swagger';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);

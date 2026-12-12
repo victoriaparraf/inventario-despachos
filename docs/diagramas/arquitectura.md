@@ -40,11 +40,11 @@ flowchart TB
     CL(["Frontend u otro cliente HTTP"])
     subgraph I["Capa de infraestructura"]
         direction LR
-        subgraph IH["http/ (entrada)"]
+        subgraph IH["controlador/ y dto/ (entrada)"]
             C["Controladores<br/>rutas REST · DTO validados con class-validator<br/>documentados con @nestjs/swagger"]
             F["Filtro de excepciones<br/>error de dominio → código HTTP"]
         end
-        subgraph IP["persistencia/ (salida)"]
+        subgraph IP["repositorio/ y typeorm/ (salida)"]
             R["Repositorios TypeORM<br/>entidades de persistencia y migraciones"]
         end
     end
@@ -70,19 +70,30 @@ Estructura de carpetas de un módulo:
 
 ```
 src/solicitudes/
-├── dominio/            ← entidades, reglas y errores de dominio
-├── aplicacion/         ← casos de uso (confirmar, cancelar, despachar…)
+├── solicitudes.module.ts
+├── aplicacion/
+│   ├── dto/entrada/ y dto/respuesta/
+│   └── servicios/comandos/ (confirmar, cancelar, despachar…) y servicios/consultas/
+├── dominio/
+│   ├── entidades/      ← clases con las reglas (transiciones de estado)
+│   ├── repositorio/    ← interfaz del repositorio
+│   ├── enums/          ← estados
+│   └── errores/        ← TransicionInvalida…
 └── infraestructura/
-    ├── http/           ← controladores y DTO
-    └── persistencia/   ← repositorios y entidades TypeORM
+    ├── controlador/    ← rutas REST
+    ├── dto/            ← cuerpo de las peticiones con class-validator
+    ├── repositorio/    ← implementación con TypeORM
+    └── typeorm/        ← entidades de las tablas
 ```
+
+Lo común a todos los módulos (errores base, filtro de errores, configuración, conexión, migraciones y seed) vive en `src/comun/` con la misma división en `dominio/` e `infraestructura/`.
 
 ### Responsabilidad de cada capa del backend
 
 | Capa | Hace | No hace |
 | --- | --- | --- |
-| Infraestructura · http | Recibe HTTP, valida la forma de los datos (tipos, obligatorios, enteros > 0), devuelve códigos HTTP | Reglas de negocio |
-| Infraestructura · persistencia | Lee y escribe en PostgreSQL | Reglas de negocio |
+| Infraestructura · controlador y dto | Recibe HTTP, valida la forma de los datos (tipos, obligatorios, enteros > 0), devuelve códigos HTTP | Reglas de negocio |
+| Infraestructura · repositorio y typeorm | Lee y escribe en PostgreSQL | Reglas de negocio |
 | Aplicación | Un caso de uso por operación: abre la transacción, carga y bloquea filas, llama al dominio, guarda y registra movimientos | Decidir si una transición es válida |
 | Dominio | Decide: si la transición es válida, si alcanza el disponible, cuánto sube o baja cada cantidad | Saber de HTTP o SQL |
 | Base de datos | Última defensa: `CHECK (reservado <= fisico)`, UNIQUE de idempotencia | |

@@ -22,8 +22,8 @@ import { AppModule } from '../src/app.module';
 import {
   ErrorDeDominio,
   NoEncontrado,
-} from '../src/comun/dominio/error-de-dominio';
-import { configurarApp } from '../src/configurar-app';
+} from '../src/comun/dominio/errores/error-de-dominio';
+import { configurarApp } from '../src/comun/infraestructura/config/configurar-app';
 
 // Controlador que solo existe en esta prueba: todavía no hay endpoints de negocio,
 // así que este simula uno para recorrer la cadena completa

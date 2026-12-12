@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { RespuestaError } from './comun/infraestructura/http/respuesta-error';
+import { RespuestaError } from '../dto/respuesta-error';
 
 export const RUTA_DOCUMENTACION = 'api/docs';
 

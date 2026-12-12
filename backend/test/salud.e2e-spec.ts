@@ -3,7 +3,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
-import { configurarApp } from '../src/configurar-app';
+import { configurarApp } from '../src/comun/infraestructura/config/configurar-app';
 
 // Prueba de integración: levanta la API completa contra el PostgreSQL real de Docker.
 describe('GET /api/v1/salud (e2e)', () => {

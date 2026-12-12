@@ -1,8 +1,11 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Entorno, validarEntorno } from './config/entorno';
-import { opcionesBaseDeDatos } from './database/opciones-base-de-datos';
+import {
+  Entorno,
+  validarEntorno,
+} from './comun/infraestructura/config/entorno';
+import { opcionesBaseDeDatos } from './comun/infraestructura/database/opciones-base-de-datos';
 import { SaludModule } from './salud/salud.module';
 
 @Module({

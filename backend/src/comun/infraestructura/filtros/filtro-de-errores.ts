@@ -11,9 +11,9 @@ import { QueryFailedError } from 'typeorm';
 import {
   CategoriaDeError,
   ErrorDeDominio,
-} from '../../dominio/error-de-dominio';
-import { EntradaInvalida } from './entrada-invalida';
-import { RespuestaError } from './respuesta-error';
+} from '../../dominio/errores/error-de-dominio';
+import { EntradaInvalida } from '../excepciones/entrada-invalida';
+import { RespuestaError } from '../dto/respuesta-error';
 
 const ESTADO_POR_CATEGORIA: Record<CategoriaDeError, HttpStatus> = {
   VALIDACION: HttpStatus.BAD_REQUEST,
