@@ -1,0 +1,27 @@
+# Servicios del sistema. Por ahora solo la base de datos;
+# la API (backend) y la web (frontend) se agregan en pasos posteriores.
+name: inventario-despachos
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      # Solo accesible desde esta máquina. El puerto del host es configurable
+      # porque el 5432 suele estar ocupado por un PostgreSQL instalado localmente.
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      # Desde la imagen 18 los datos viven bajo /var/lib/postgresql/<versión>.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:
