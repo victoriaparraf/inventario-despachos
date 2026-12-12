@@ -1,5 +1,8 @@
-# Servicios del sistema. Por ahora solo la base de datos;
-# la API (backend) y la web (frontend) se agregan en pasos posteriores.
+# Servicios del sistema: base de datos y API.
+# La web (frontend) se agrega en el paso del frontend.
+#
+#   docker compose up -d --build     levanta todo
+#   docker compose up -d db          solo la base (para desarrollar la API con npm run start:dev)
 name: inventario-despachos
 
 services:
@@ -22,6 +25,34 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    # Espera a que PostgreSQL acepte conexiones antes de correr las migraciones.
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      # Dentro de la red de Compose la base se llama "db" y escucha en su puerto interno.
+      DB_HOST: db
+      DB_PORT: 5432
+      PORT: 3001
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-3001}:3001"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3001/api/v1/salud').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
 
 volumes:
   db-data:

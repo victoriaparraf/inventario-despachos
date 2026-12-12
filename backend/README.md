@@ -19,7 +19,7 @@ Desde `backend/`:
 | `npm run start:dev` | Arranca la API en modo desarrollo en `http://localhost:3001/api/v1` |
 | `npm run build` | Compila a `dist/` |
 | `npm test` | Pruebas unitarias (Jest) |
-| `npm run test:e2e` | Pruebas de integración con Supertest contra el PostgreSQL de Docker. Incluye las pruebas obligatorias (`test/solicitudes-transiciones.e2e-spec.ts`) y la de concurrencia (`test/concurrencia.e2e-spec.ts`) |
+| `npm run test:e2e` | Pruebas de integración con Supertest contra una base de pruebas propia (ver [Pruebas](#pruebas)) |
 | `npm run lint` | Lint con oxlint |
 | `npm run migration:generate -- src/comun/infraestructura/database/migrations/<Nombre>` | Genera una migración a partir de los cambios en las entidades |
 | `npm run migration:create -- src/comun/infraestructura/database/migrations/<Nombre>` | Crea una migración vacía para escribirla a mano |
@@ -88,6 +88,30 @@ src/
     ├── dominio/                  ← entidad Solicitud (renglones y tabla de transiciones), errores, enums e interfaz de repositorio
     └── infraestructura/          ← controlador, DTO, repositorio y entidades TypeORM
 ```
+
+## Pruebas
+
+- **Unitarias** (`npm test`): las reglas de las entidades `Existencia` y `Solicitud`, sin base de datos.
+- **e2e** (`npm run test:e2e`): la API completa contra PostgreSQL real. Necesitan la base de Docker levantada.
+  - Usan una base aparte, `<POSTGRES_DB>_pruebas` (por defecto `inventario_pruebas`), en el mismo contenedor. Antes de cada corrida, `test/preparar-base-de-pruebas.ts` la borra, la crea vacía y le aplica las migraciones. Los datos de desarrollo nunca se tocan.
+  - Pruebas obligatorias de la sección 9: `test/solicitudes-transiciones.e2e-spec.ts`.
+  - Prueba de concurrencia (dos confirmaciones simultáneas de 7 sobre un disponible de 10): `test/concurrencia.e2e-spec.ts`.
+
+### Prueba manual de concurrencia
+
+Para verlo sin Jest, con la API levantada y el seed cargado (Git Bash en Windows, o cualquier terminal en Linux y macOS):
+
+```bash
+bash scripts/demo-concurrencia.sh
+```
+
+El script crea dos borradores de 7 unidades de LEC-001 (físico 10), los confirma a la vez con dos `curl` en paralelo y muestra el resultado: uno responde 200, el otro 409, y el reservado queda en 7. Al final cancela las dos solicitudes para dejar el inventario como estaba. Si la API está en otro puerto: `API=http://localhost:3002/api/v1 bash scripts/demo-concurrencia.sh`.
+
+## Docker
+
+`Dockerfile` construye la imagen en dos etapas: una compila con todas las dependencias y la otra solo lleva `dist/` y las dependencias de producción, y corre sin usuario root. Al arrancar, el contenedor aplica las migraciones pendientes, carga el seed (si la base está vacía) y levanta la API.
+
+Desde la raíz del repositorio, `docker compose up -d --build` levanta la base y la API. Dentro de Compose la API se conecta a la base por el nombre del servicio (`db`) y su puerto interno (5432). En tu máquina queda publicada en el puerto `BACKEND_PORT` del `.env` (3001 por defecto); si a la vez corres `npm run start:dev`, cambia uno de los dos puertos.
 
 ## Transacciones
 

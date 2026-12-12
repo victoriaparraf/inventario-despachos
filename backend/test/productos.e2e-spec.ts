@@ -168,9 +168,13 @@ describe('Inventario: /api/v1/productos (e2e)', () => {
 
     it('responde 409 si la clave ya se usó en otro producto', async () => {
       const [{ id: otroId }] = (await dataSource.query(
-        `SELECT producto_id AS id FROM existencia WHERE producto_id <> $1 LIMIT 1`,
-        [productoId],
+        `INSERT INTO producto (codigo, nombre) VALUES ($1, 'Otro producto e2e') RETURNING id`,
+        [`${codigo}-OTRO`],
       )) as Array<{ id: string }>;
+      await dataSource.query(
+        `INSERT INTO existencia (producto_id) VALUES ($1)`,
+        [otroId],
+      );
 
       const respuesta = await servidor()
         .post(`/api/v1/productos/${otroId}/entradas`)
@@ -178,6 +182,10 @@ describe('Inventario: /api/v1/productos (e2e)', () => {
         .send({ cantidad: 1 })
         .expect(409);
       expect(respuesta.body.codigo).toBe('CLAVE_DE_IDEMPOTENCIA_EN_USO');
+      await dataSource.query(`DELETE FROM existencia WHERE producto_id = $1`, [
+        otroId,
+      ]);
+      await dataSource.query(`DELETE FROM producto WHERE id = $1`, [otroId]);
     });
 
     it('responde 400 sin la cabecera Idempotency-Key', async () => {

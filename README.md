@@ -62,7 +62,7 @@ inventario-despachos/
 
 ## Cómo ejecutar
 
-*Pendiente: se completa cuando exista el código.* El objetivo de diseño es este:
+Requisitos: Docker con Docker Compose.
 
 ```bash
 git clone <url-del-repositorio>
@@ -71,7 +71,12 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Con eso deben quedar arriba PostgreSQL, la API (con su documentación Swagger) y el frontend, y la base debe cargarse sola con datos de prueba.
+Con eso quedan arriba PostgreSQL y la API. Al arrancar, la API aplica las migraciones y carga los datos de prueba (solo la primera vez).
+
+- API: http://localhost:3001/api/v1 (comprobación: `/api/v1/salud`)
+- Documentación Swagger: http://localhost:3001/api/docs
+
+El frontend se agrega a este mismo `docker compose` en el paso del frontend. Para desarrollar la API sin Docker, ver [backend/README.md](backend/README.md).
 
 ## Documentación
 
@@ -135,8 +140,7 @@ Todas las decisiones siguen la misma regla, en este orden:
 
 Estas secciones se completan con la implementación:
 
-- Instrucciones de ejecución verificadas y variables de entorno.
+- Instrucciones de ejecución del frontend y variables de entorno.
 - Datos de prueba que carga el seed.
-- Cómo correr las pruebas y el procedimiento reproducible de concurrencia.
 - Enlace a la documentación Swagger de los endpoints.
 - Cuestionario de dominio, limitaciones y uso de IA.
