@@ -1,0 +1,31 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { Entorno, validarEntorno } from './config/entorno';
+import { opcionesBaseDeDatos } from './database/opciones-base-de-datos';
+import { SaludModule } from './salud/salud.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      // Se ejecuta desde backend/: primero un .env propio (opcional) y luego el de la raíz.
+      // En Docker no hay archivo y las variables llegan directamente del contenedor.
+      envFilePath: ['.env', '../.env'],
+      validate: validarEntorno,
+    }),
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Entorno, true>) =>
+        opcionesBaseDeDatos({
+          DB_HOST: config.get('DB_HOST', { infer: true }),
+          DB_PORT: config.get('DB_PORT', { infer: true }),
+          POSTGRES_USER: config.get('POSTGRES_USER', { infer: true }),
+          POSTGRES_PASSWORD: config.get('POSTGRES_PASSWORD', { infer: true }),
+          POSTGRES_DB: config.get('POSTGRES_DB', { infer: true }),
+        }),
+    }),
+    SaludModule,
+  ],
+})
+export class AppModule {}
