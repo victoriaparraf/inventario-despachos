@@ -4,18 +4,22 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import type { Entorno } from './config/entorno';
 import { configurarApp } from './configurar-app';
+import { configurarSwagger, RUTA_DOCUMENTACION } from './configurar-swagger';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   configurarApp(app);
+  configurarSwagger(app);
 
   const puerto = app
     .get<ConfigService<Entorno, true>>(ConfigService)
     .get('PORT', { infer: true });
   await app.listen(puerto);
-  Logger.log(
-    `API escuchando en http://localhost:${puerto}/api/v1`,
-    'Bootstrap',
+
+  const logger = new Logger('Bootstrap');
+  logger.log(`API escuchando en http://localhost:${puerto}/api/v1`);
+  logger.log(
+    `Documentación en http://localhost:${puerto}/${RUTA_DOCUMENTACION}`,
   );
 }
 void bootstrap();

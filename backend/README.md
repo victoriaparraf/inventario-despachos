@@ -26,15 +26,29 @@ Desde `backend/`:
 | `npm run migration:revert` | Revierte la última migración aplicada |
 | `npm run migration:show` | Lista las migraciones y cuáles están aplicadas |
 
-Comprobación rápida: `GET http://localhost:3001/api/v1/salud` responde `{"estado":"ok","baseDeDatos":"ok"}` si la API llega a la base.
+Comprobación rápida: `GET http://localhost:3001/api/v1/salud` responde `{"estado":"ok","baseDeDatos":"ok"}` si la API llega a la base. La documentación interactiva está en `http://localhost:3001/api/docs`.
+
+## Errores
+
+Todas las respuestas de error tienen la misma forma:
+
+```json
+{ "statusCode": 409, "codigo": "TRANSICION_INVALIDA", "mensaje": "La solicitud ya está Confirmada.", "detalles": {} }
+```
+
+Un error de negocio se crea extendiendo `ErrorDeDominio` con una categoría (`VALIDACION` → 400, `NO_ENCONTRADO` → 404, `CONFLICTO` → 409). El `FiltroDeErrores` hace la traducción, y además convierte las violaciones de `CHECK`/`UNIQUE` de PostgreSQL en 409 y cualquier error inesperado en 500 sin detalles internos.
 
 ## Estructura
 
 ```
 src/
 ├── main.ts                 ← arranque: lee PORT y aplica configurarApp
-├── configurar-app.ts       ← configuración HTTP común (prefijo /api/v1); la usan main y los e2e
+├── configurar-app.ts       ← configuración HTTP común (prefijo, validación, filtro de errores); la usan main y los e2e
+├── configurar-swagger.ts   ← documentación en /api/docs
 ├── app.module.ts           ← módulo raíz: configuración, conexión TypeORM y módulos
+├── comun/
+│   ├── dominio/            ← ErrorDeDominio (base de los errores de negocio) y NoEncontrado
+│   └── infraestructura/http/ ← FiltroDeErrores, EntradaInvalida y RespuestaError
 ├── config/entorno.ts       ← valida las variables de entorno al arrancar
 ├── database/
 │   ├── opciones-base-de-datos.ts ← única definición de la conexión
