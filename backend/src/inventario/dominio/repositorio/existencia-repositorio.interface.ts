@@ -10,6 +10,14 @@ export interface IExistenciaRepositorio {
    */
   obtenerParaActualizar(productoId: string): Promise<Existencia | null>;
 
+  /**
+   * Igual que el anterior, pero para varios productos a la vez. Los bloquea SIEMPRE
+   * ordenados por producto_id: si dos transacciones bloquean los mismos productos en
+   * el mismo orden, nunca se esperan mutuamente (sin interbloqueos, ADR-0003).
+   * Solo devuelve los que existen.
+   */
+  obtenerVariasParaActualizar(productoIds: string[]): Promise<Existencia[]>;
+
   /** Guarda físico y reservado. */
   guardar(existencia: Existencia): Promise<void>;
 }

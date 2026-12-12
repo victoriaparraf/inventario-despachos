@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { In } from 'typeorm';
 import { Transacciones } from '../../../comun/infraestructura/database/transacciones';
 import { Existencia } from '../../dominio/entidades/existencia';
 import { IExistenciaRepositorio } from '../../dominio/repositorio/existencia-repositorio.interface';
@@ -19,6 +20,20 @@ export class ExistenciaRepositorio implements IExistenciaRepositorio {
       lock: { mode: 'pessimistic_write' },
     });
     return fila ? this.aDominio(fila) : null;
+  }
+
+  async obtenerVariasParaActualizar(
+    productoIds: string[],
+  ): Promise<Existencia[]> {
+    if (productoIds.length === 0) return [];
+    // SELECT … WHERE producto_id IN (…) ORDER BY producto_id FOR UPDATE:
+    // PostgreSQL bloquea las filas en el orden en que las devuelve, o sea, ordenadas.
+    const filas = await this.repositorio.find({
+      where: { productoId: In(productoIds) },
+      order: { productoId: 'ASC' },
+      lock: { mode: 'pessimistic_write' },
+    });
+    return filas.map((fila) => this.aDominio(fila));
   }
 
   async guardar(existencia: Existencia): Promise<void> {

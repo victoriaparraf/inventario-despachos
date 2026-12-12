@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Post,
@@ -21,6 +23,9 @@ import { RespuestaError } from '../../../comun/infraestructura/dto/respuesta-err
 import { SolicitudDetalleRespuesta } from '../../aplicacion/dto/respuesta/solicitud-detalle-respuesta.dto';
 import { SolicitudResumenRespuesta } from '../../aplicacion/dto/respuesta/solicitud-resumen-respuesta.dto';
 import { ActualizarDetallesService } from '../../aplicacion/servicios/comandos/actualizar-detalles.service';
+import { CancelarSolicitudService } from '../../aplicacion/servicios/comandos/cancelar-solicitud.service';
+import { ConfirmarSolicitudService } from '../../aplicacion/servicios/comandos/confirmar-solicitud.service';
+import { DespacharSolicitudService } from '../../aplicacion/servicios/comandos/despachar-solicitud.service';
 import { CrearSolicitudService } from '../../aplicacion/servicios/comandos/crear-solicitud.service';
 import { ListarSolicitudesService } from '../../aplicacion/servicios/consultas/listar-solicitudes.service';
 import { ObtenerSolicitudService } from '../../aplicacion/servicios/consultas/obtener-solicitud.service';
@@ -34,6 +39,9 @@ export class SolicitudesController {
   constructor(
     private readonly crearSolicitudService: CrearSolicitudService,
     private readonly actualizarDetallesService: ActualizarDetallesService,
+    private readonly confirmarSolicitudService: ConfirmarSolicitudService,
+    private readonly cancelarSolicitudService: CancelarSolicitudService,
+    private readonly despacharSolicitudService: DespacharSolicitudService,
     private readonly listarSolicitudesService: ListarSolicitudesService,
     private readonly obtenerSolicitudService: ObtenerSolicitudService,
   ) {}
@@ -74,6 +82,67 @@ export class SolicitudesController {
       solicitudId: id,
       detalles: cuerpo.detalles,
     });
+  }
+
+  @Post(':id/confirmar')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Confirma un Borrador y reserva su mercancía (CU-05)',
+    description:
+      'Todo o nada (RN-07): si un producto no alcanza responde 409 con los faltantes y no reserva ninguno.',
+  })
+  @ApiOkResponse({ type: SolicitudDetalleRespuesta })
+  @ApiBadRequestResponse({
+    type: RespuestaError,
+    description: 'La solicitud no tiene renglones',
+  })
+  @ApiNotFoundResponse({ type: RespuestaError })
+  @ApiConflictResponse({
+    type: RespuestaError,
+    description: 'No es un Borrador, o no hay disponible suficiente',
+  })
+  confirmar(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<SolicitudDetalleRespuesta> {
+    return this.confirmarSolicitudService.execute(id);
+  }
+
+  @Post(':id/cancelar')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Cancela una solicitud (CU-06)',
+    description:
+      'Si estaba Confirmada libera lo reservado (RN-04); si era Borrador no toca el inventario.',
+  })
+  @ApiOkResponse({ type: SolicitudDetalleRespuesta })
+  @ApiNotFoundResponse({ type: RespuestaError })
+  @ApiConflictResponse({
+    type: RespuestaError,
+    description: 'Ya está Cancelada o Despachada',
+  })
+  cancelar(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<SolicitudDetalleRespuesta> {
+    return this.cancelarSolicitudService.execute(id);
+  }
+
+  @Post(':id/despachar')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Despacha una solicitud Confirmada (CU-07)',
+    description:
+      'Bajan físico y reservado (RN-05). Repetirlo responde 409 sin descontar otra vez (RN-10).',
+  })
+  @ApiOkResponse({ type: SolicitudDetalleRespuesta })
+  @ApiNotFoundResponse({ type: RespuestaError })
+  @ApiConflictResponse({
+    type: RespuestaError,
+    description: 'No está Confirmada (incluye ya despachada)',
+  })
+  despachar(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<SolicitudDetalleRespuesta> {
+    return this.despacharSolicitudService.execute(id);
   }
 
   @Get()

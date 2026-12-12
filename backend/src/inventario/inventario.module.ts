@@ -27,7 +27,11 @@ const repositorios = [
     RegistrarEntradaService,
     ...repositorios,
   ],
-  // Solicitudes lo usa para comprobar que los productos de sus renglones existen.
-  exports: [PRODUCTO_REPOSITORIO],
+  // Solicitudes los usa para comprobar productos y para reservar, liberar y despachar existencias.
+  exports: [
+    PRODUCTO_REPOSITORIO,
+    EXISTENCIA_REPOSITORIO,
+    MOVIMIENTO_REPOSITORIO,
+  ],
 })
 export class InventarioModule {}

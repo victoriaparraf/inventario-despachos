@@ -52,6 +52,9 @@ export interface ISolicitudRepositorio {
   /** Reemplaza los renglones guardados por los de la solicitud. */
   guardarDetalles(solicitud: Solicitud): Promise<void>;
 
+  /** Guarda el estado de la solicitud y marca la fecha de actualización. */
+  guardarEstado(solicitud: Solicitud): Promise<void>;
+
   /** Agrega una fila al historial de estados (RF-10). */
   registrarCambioDeEstado(
     solicitudId: string,

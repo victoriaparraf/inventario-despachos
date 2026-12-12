@@ -72,6 +72,15 @@ export class SolicitudRepositorio implements ISolicitudRepositorio {
       .execute();
   }
 
+  async guardarEstado(solicitud: Solicitud): Promise<void> {
+    await this.manager
+      .createQueryBuilder()
+      .update(SolicitudDespachoEntity)
+      .set({ estado: solicitud.getEstado(), actualizadoEn: () => 'now()' })
+      .where('id = :id', { id: solicitud.id })
+      .execute();
+  }
+
   async registrarCambioDeEstado(
     solicitudId: string,
     estadoAnterior: EstadoSolicitud | null,

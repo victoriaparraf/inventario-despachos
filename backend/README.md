@@ -19,7 +19,7 @@ Desde `backend/`:
 | `npm run start:dev` | Arranca la API en modo desarrollo en `http://localhost:3001/api/v1` |
 | `npm run build` | Compila a `dist/` |
 | `npm test` | Pruebas unitarias (Jest) |
-| `npm run test:e2e` | Pruebas de integración con Supertest contra el PostgreSQL de Docker |
+| `npm run test:e2e` | Pruebas de integración con Supertest contra el PostgreSQL de Docker. Incluye las pruebas obligatorias (`test/solicitudes-transiciones.e2e-spec.ts`) y la de concurrencia (`test/concurrencia.e2e-spec.ts`) |
 | `npm run lint` | Lint con oxlint |
 | `npm run migration:generate -- src/comun/infraestructura/database/migrations/<Nombre>` | Genera una migración a partir de los cambios en las entidades |
 | `npm run migration:create -- src/comun/infraestructura/database/migrations/<Nombre>` | Crea una migración vacía para escribirla a mano |
@@ -82,13 +82,13 @@ src/
 │   ├── aplicacion/               ← servicios: buscar, obtener, listar movimientos, registrar entrada
 │   ├── dominio/                  ← entidad Existencia (reglas), errores, enums e interfaces de repositorio
 │   └── infraestructura/          ← controlador, DTO, repositorios y entidades TypeORM
-└── solicitudes/                  ← POST /solicitudes, PUT /solicitudes/:id/detalles, GET /solicitudes y /solicitudes/:id
-    ├── aplicacion/               ← servicios: crear, editar renglones, listar, obtener
-    ├── dominio/                  ← entidad Solicitud (reglas de renglones y edición), errores, enums e interfaz de repositorio
+└── solicitudes/                  ← crear, editar renglones, confirmar, cancelar, despachar, listar y detalle
+    ├── aplicacion/               ← servicios (comandos y consultas) y bloqueos.ts: el orden de bloqueo de ADR-0003
+    ├── dominio/                  ← entidad Solicitud (renglones y tabla de transiciones), errores, enums e interfaz de repositorio
     └── infraestructura/          ← controlador, DTO, repositorio y entidades TypeORM
 ```
 
-Confirmar, cancelar y despachar solicitudes, y el módulo `dashboard`, se agregan en los siguientes pasos.
+El módulo `dashboard` se agrega en el siguiente paso.
 
 ## Transacciones
 

@@ -1,5 +1,8 @@
+import { EstadoSolicitud } from '../enums/estado-solicitud';
 import { DetallesInvalidos } from '../errores/detalles-invalidos';
 import { SolicitudNoEditable } from '../errores/solicitud-no-editable';
+import { SolicitudSinRenglones } from '../errores/solicitud-sin-renglones';
+import { TransicionInvalida } from '../errores/transicion-invalida';
 import { Solicitud } from './solicitud';
 
 // Pruebas del dominio sin base de datos: reglas de los renglones y de edición.
@@ -67,5 +70,65 @@ describe('Solicitud', () => {
         { productoId: 'p1', cantidad: 2 },
       ]);
     });
+  });
+});
+
+describe('Solicitud: transiciones de estado (DD-02)', () => {
+  const con = (estado: EstadoSolicitud, renglones = 1) =>
+    new Solicitud(
+      's',
+      'SOL-000003',
+      estado,
+      Array.from({ length: renglones }, (_, i) => ({
+        productoId: `p${i}`,
+        cantidad: 1,
+      })),
+    );
+
+  // Tabla completa: [estado actual, acción, estado esperado o null si se rechaza].
+  const casos: Array<
+    [
+      EstadoSolicitud,
+      'confirmar' | 'cancelar' | 'despachar',
+      EstadoSolicitud | null,
+    ]
+  > = [
+    ['BORRADOR', 'confirmar', 'CONFIRMADA'],
+    ['BORRADOR', 'cancelar', 'CANCELADA'],
+    ['BORRADOR', 'despachar', null],
+    ['CONFIRMADA', 'confirmar', null],
+    ['CONFIRMADA', 'cancelar', 'CANCELADA'],
+    ['CONFIRMADA', 'despachar', 'DESPACHADA'],
+    ['CANCELADA', 'confirmar', null],
+    ['CANCELADA', 'cancelar', null],
+    ['CANCELADA', 'despachar', null],
+    ['DESPACHADA', 'confirmar', null],
+    ['DESPACHADA', 'cancelar', null],
+    ['DESPACHADA', 'despachar', null],
+  ];
+
+  it.each(casos)('%s → %s → %s', (estado, accion, esperado) => {
+    const solicitud = con(estado);
+    if (esperado) {
+      solicitud[accion]();
+      expect(solicitud.getEstado()).toBe(esperado);
+    } else {
+      expect(() => solicitud[accion]()).toThrow(TransicionInvalida);
+      expect(solicitud.getEstado()).toBe(estado);
+    }
+  });
+
+  it('informa el estado actual y el pedido en el error (D-16)', () => {
+    expect(() => con('DESPACHADA').despachar()).toThrow(
+      expect.objectContaining({
+        detalles: { estadoActual: 'DESPACHADA', estadoPedido: 'DESPACHADA' },
+      }),
+    );
+  });
+
+  it('no confirma un borrador sin renglones (CU-05, criterio 5)', () => {
+    const solicitud = con('BORRADOR', 0);
+    expect(() => solicitud.confirmar()).toThrow(SolicitudSinRenglones);
+    expect(solicitud.getEstado()).toBe('BORRADOR');
   });
 });

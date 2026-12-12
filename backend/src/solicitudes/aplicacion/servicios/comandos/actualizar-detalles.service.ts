@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { NoEncontrado } from '../../../../comun/dominio/errores/error-de-dominio';
 import { Transacciones } from '../../../../comun/infraestructura/database/transacciones';
 import {
   type IProductoRepositorio,
@@ -11,6 +10,7 @@ import {
 } from '../../../dominio/repositorio/solicitud-repositorio.interface';
 import { ActualizarDetallesDatos } from '../../dto/entrada/actualizar-detalles-datos.dto';
 import { SolicitudDetalleRespuesta } from '../../dto/respuesta/solicitud-detalle-respuesta.dto';
+import { bloquearSolicitud } from '../bloqueos';
 import { comprobarQueLosProductosExisten } from '../comprobar-productos';
 import { ObtenerSolicitudService } from '../consultas/obtener-solicitud.service';
 
@@ -32,12 +32,10 @@ export class ActualizarDetallesService {
     await this.transacciones.ejecutar(async () => {
       // Se bloquea la solicitud: si alguien la está confirmando en este momento,
       // esta edición espera y después ve que ya no es un borrador.
-      const solicitud = await this.solicitudes.obtenerParaActualizar(
+      const solicitud = await bloquearSolicitud(
+        this.solicitudes,
         datos.solicitudId,
       );
-      if (!solicitud) {
-        throw new NoEncontrado('la solicitud', datos.solicitudId);
-      }
 
       solicitud.reemplazarDetalles(datos.detalles); // 409 si no es borrador; 400 si los renglones no sirven
       await comprobarQueLosProductosExisten(this.productos, datos.detalles);
