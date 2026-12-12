@@ -27,5 +27,7 @@ const repositorios = [
     RegistrarEntradaService,
     ...repositorios,
   ],
+  // Solicitudes lo usa para comprobar que los productos de sus renglones existen.
+  exports: [PRODUCTO_REPOSITORIO],
 })
 export class InventarioModule {}

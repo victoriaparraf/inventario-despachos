@@ -82,12 +82,13 @@ src/
 │   ├── aplicacion/               ← servicios: buscar, obtener, listar movimientos, registrar entrada
 │   ├── dominio/                  ← entidad Existencia (reglas), errores, enums e interfaces de repositorio
 │   └── infraestructura/          ← controlador, DTO, repositorios y entidades TypeORM
-└── solicitudes/
-    ├── dominio/enums/            ← estados de la solicitud
-    └── infraestructura/typeorm/  ← solicitud_despacho, detalle_solicitud, historial_estado_solicitud
+└── solicitudes/                  ← POST /solicitudes, PUT /solicitudes/:id/detalles, GET /solicitudes y /solicitudes/:id
+    ├── aplicacion/               ← servicios: crear, editar renglones, listar, obtener
+    ├── dominio/                  ← entidad Solicitud (reglas de renglones y edición), errores, enums e interfaz de repositorio
+    └── infraestructura/          ← controlador, DTO, repositorio y entidades TypeORM
 ```
 
-Las capas de aplicación y dominio de solicitudes y el módulo `dashboard` se agregan en los siguientes pasos.
+Confirmar, cancelar y despachar solicitudes, y el módulo `dashboard`, se agregan en los siguientes pasos.
 
 ## Transacciones
 

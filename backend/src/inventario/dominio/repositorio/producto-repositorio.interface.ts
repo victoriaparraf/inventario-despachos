@@ -17,4 +17,7 @@ export interface IProductoRepositorio {
   obtener(id: string): Promise<ProductoConExistencia | null>;
 
   existe(id: string): Promise<boolean>;
+
+  /** De la lista recibida, devuelve los ids que sí existen. */
+  idsExistentes(ids: string[]): Promise<string[]>;
 }

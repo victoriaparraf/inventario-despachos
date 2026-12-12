@@ -9,6 +9,7 @@ import { opcionesBaseDeDatos } from './comun/infraestructura/database/opciones-b
 import { ComunModule } from './comun/comun.module';
 import { InventarioModule } from './inventario/inventario.module';
 import { SaludModule } from './salud/salud.module';
+import { SolicitudesModule } from './solicitudes/solicitudes.module';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { SaludModule } from './salud/salud.module';
     ComunModule,
     SaludModule,
     InventarioModule,
+    SolicitudesModule,
   ],
 })
 export class AppModule {}

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { In } from 'typeorm';
 import { Transacciones } from '../../../comun/infraestructura/database/transacciones';
 import {
   IProductoRepositorio,
@@ -64,5 +65,13 @@ export class ProductoRepositorio implements IProductoRepositorio {
     return this.transacciones.manager
       .getRepository(ProductoEntity)
       .existsBy({ id });
+  }
+
+  async idsExistentes(ids: string[]): Promise<string[]> {
+    if (ids.length === 0) return [];
+    const filas = await this.transacciones.manager
+      .getRepository(ProductoEntity)
+      .find({ select: { id: true }, where: { id: In(ids) } });
+    return filas.map((fila) => fila.id);
   }
 }
