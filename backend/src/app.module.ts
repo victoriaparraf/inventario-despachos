@@ -7,6 +7,7 @@ import {
 } from './comun/infraestructura/config/entorno';
 import { opcionesBaseDeDatos } from './comun/infraestructura/database/opciones-base-de-datos';
 import { ComunModule } from './comun/comun.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 import { InventarioModule } from './inventario/inventario.module';
 import { SaludModule } from './salud/salud.module';
 import { SolicitudesModule } from './solicitudes/solicitudes.module';
@@ -35,6 +36,7 @@ import { SolicitudesModule } from './solicitudes/solicitudes.module';
     SaludModule,
     InventarioModule,
     SolicitudesModule,
+    DashboardModule,
   ],
 })
 export class AppModule {}

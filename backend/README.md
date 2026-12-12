@@ -77,6 +77,7 @@ src/
 │       ├── dto/                  ← RespuestaError (forma de todos los errores)
 │       ├── excepciones/          ← EntradaInvalida (400 de validación)
 │       └── filtros/              ← FiltroDeErrores (errores → 400/404/409/500)
+├── dashboard/                    ← GET /dashboard: los cinco indicadores de RF-12 (solo lectura, sin entidades de dominio)
 ├── salud/                        ← GET /api/v1/salud
 ├── inventario/                   ← GET /productos, /productos/:id, /productos/:id/movimientos y POST /productos/:id/entradas
 │   ├── aplicacion/               ← servicios: buscar, obtener, listar movimientos, registrar entrada
@@ -87,8 +88,6 @@ src/
     ├── dominio/                  ← entidad Solicitud (renglones y tabla de transiciones), errores, enums e interfaz de repositorio
     └── infraestructura/          ← controlador, DTO, repositorio y entidades TypeORM
 ```
-
-El módulo `dashboard` se agrega en el siguiente paso.
 
 ## Transacciones
 
