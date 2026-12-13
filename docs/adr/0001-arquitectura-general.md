@@ -10,7 +10,7 @@ Se necesita una aplicación web interna para inventario y despachos, con fronten
 
 Condiciones que pesan en la decisión:
 
-- **Tamaño:** tres módulos funcionales (inventario, solicitudes, dashboard) y cinco tablas.
+- **Tamaño:** tres módulos funcionales (inventario, solicitudes, dashboard) y seis tablas.
 - **Tiempo:** 16 horas para código, pruebas y documentación.
 - **Riesgo real:** la concurrencia sobre las existencias, no la escala ni la cantidad de usuarios.
 - **Revisión en vivo:** habrá que hacer un cambio funcional no previsto, así que las reglas deben estar en un lugar fácil de encontrar.
@@ -65,7 +65,7 @@ Diagramas en [arquitectura.md](../diagramas/arquitectura.md).
 - Cada caso de uso es un método de un service que abre su propia transacción ([ADR-0003](0003-consistencia-del-inventario.md)).
 - Los errores de dominio son clases propias, y un *exception filter* global las traduce a códigos HTTP (400, 404, 409).
 - **Validación en dos lugares:** el frontend valida para dar respuesta inmediata al usuario; el backend valida siempre, porque cualquiera puede llamar la API directamente. La del backend es la que manda.
-- La comunicación entre módulos se hace por services exportados, no por acceso directo a tablas de otro módulo. Ejemplo: `solicitudes` usa el service de `inventario` para reservar.
+- La comunicación entre módulos se hace por lo que cada módulo exporta, no por acceso directo a tablas de otro módulo. Ejemplo: `inventario` exporta los repositorios de existencias y movimientos, y `solicitudes` los usa para reservar, liberar y despachar dentro de su transacción. Las reglas siguen en la entidad `Existencia` de inventario.
 - Las pruebas de la sección 9 son de integración: Supertest contra la API y PostgreSQL real.
 
 ## Limitaciones

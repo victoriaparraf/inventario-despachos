@@ -1,6 +1,6 @@
 # Diagrama entidad-relación
 
-Seis tablas. Cinco son del modelo actual y una (`almacen`) no se implementa todavía, pero el diseño está preparado para ella. Las restricciones que protegen las reglas de negocio están en la base de datos, no solo en el código, para que ni un error de programación ni una llamada directa a la API puedan romperlas.
+Seis tablas, todas implementadas. Una tabla `almacen` no se crea todavía, pero el diseño está preparado para ella (ver el final de este documento). Las restricciones que protegen las reglas de negocio están en la base de datos, no solo en el código, para que ni un error de programación ni una llamada directa a la API puedan romperlas.
 
 ```mermaid
 erDiagram
@@ -73,7 +73,7 @@ Lo que se almacena y despacha. Solo lleva lo que usan las reglas y la búsqueda 
 | descripcion | text | NULL | Informativa |
 | creado_en | timestamptz | NOT NULL, DEFAULT now() | Auditoría |
 
-Índices: `codigo` (UNIQUE ya lo crea) y uno sobre `lower(nombre)` para la búsqueda.
+Índice: `codigo` (UNIQUE ya lo crea). La búsqueda por nombre o código usa `ILIKE '%texto%'` (contiene), que un índice sobre `lower(nombre)` no acelera; con el volumen de un sistema interno no hace falta índice. Si creciera, se usaría un índice trigram (`pg_trgm`).
 
 ### EXISTENCIA
 

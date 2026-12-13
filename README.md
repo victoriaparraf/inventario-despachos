@@ -4,7 +4,7 @@ Sistema web interno para que una empresa de distribución gestione su **inventar
 
 Es la solución a la prueba técnica *Full Stack Developer Jr. · Inventario y gestión de despachos* de Byte Services. El enunciado evalúa más el razonamiento que la cantidad de código, así que este README explica **de dónde sale cada regla y cada decisión**.
 
-> **Estado actual:** la API y la web están implementadas y se levantan juntas con Docker Compose. Faltan tres textos de la entrega: el cuestionario de dominio, las limitaciones y el uso de IA (ver [Pendiente en este README](#pendiente-en-este-readme)).
+> **Estado actual:** la API y la web están implementadas y se levantan juntas con Docker Compose. Todos los entregables de la sección 11 están en el repositorio (ver [Documentación](#documentación)).
 
 ## Contenido
 
@@ -17,7 +17,6 @@ Es la solución a la prueba técnica *Full Stack Developer Jr. · Inventario y g
 - [Documentación](#documentación)
 - [Criterio para tomar decisiones](#criterio-para-tomar-decisiones)
 - [Decisiones de dominio](#decisiones-de-dominio)
-- [Pendiente en este README](#pendiente-en-este-readme)
 
 ## El problema en una línea
 
@@ -128,9 +127,9 @@ Las pruebas e2e usan una base aparte (`inventario_pruebas`) que se borra y se re
 | [ADR-0001 Arquitectura general](docs/adr/0001-arquitectura-general.md) | Monolito modular en capas | Sección 6 |
 | [ADR-0002 Persistencia de datos](docs/adr/0002-persistencia-de-datos.md) | PostgreSQL + TypeORM, existencias guardadas, migraciones | Sección 6 |
 | [ADR-0003 Consistencia del inventario](docs/adr/0003-consistencia-del-inventario.md) | Transacciones, bloqueo de filas e idempotencia | Sección 6 |
-| Cuestionario de dominio | Respuestas a las 8 preguntas | Sección 7 (pendiente) |
-| Limitaciones y deuda técnica | Qué quedó fuera y cómo se haría | Sección 11 (pendiente) |
-| Uso de IA | Cómo se usó y qué se corrigió | Sección 10 (pendiente) |
+| [Cuestionario de dominio](docs/cuestionario-dominio.md) | Respuestas a las 8 preguntas, enlazadas con el código y las pruebas | Sección 7 |
+| [Limitaciones y deuda técnica](docs/limitaciones.md) | Qué quedó fuera, por qué y cómo se abordaría | Secciones 11 y 12 |
+| [Uso de IA](docs/uso-de-ia.md) | Cómo se usó, qué se corrigió y cómo se verificaron las reglas | Sección 10 |
 
 ## Criterio para tomar decisiones
 
@@ -174,9 +173,3 @@ Todas las decisiones siguen la misma regla, en este orden:
 - **Por qué:** RN-09 dice que **toda** operación que afecte al inventario debe ser trazable, y reservar afecta el disponible. Con los cuatro tipos se puede reconstruir y auditar el reservado de cualquier producto.
 - **Descartado:** registrar solo entradas y salidas físicas; no explicaría por qué cambió el disponible.
 - **Consecuencia para RN-10:** como cada movimiento guarda su origen, la base puede impedir duplicados: no puede existir dos veces la `SALIDA` de la misma solicitud y el mismo producto. Detalle en [ADR-0003](docs/adr/0003-consistencia-del-inventario.md).
-
-## Pendiente en este README
-
-- Cuestionario de dominio (sección 7 del enunciado).
-- Limitaciones y deuda técnica (sección 11).
-- Uso de IA (sección 10).
