@@ -1,6 +1,14 @@
 import Link from "next/link";
 import { EtiquetaMovimiento } from "@/components/etiqueta-movimiento";
 import { Vacio } from "@/components/estados";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { formatearFecha } from "@/lib/formato";
 import type { Movimiento } from "@/lib/tipos";
 
@@ -15,45 +23,43 @@ export function TablaMovimientos({
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <thead className="text-xs uppercase text-slate-500">
-          <tr>
-            <th className="pb-2 pr-4 font-medium">Fecha</th>
-            <th className="pb-2 pr-4 font-medium">Tipo</th>
-            <th className="pb-2 pr-4 text-right font-medium">Cantidad</th>
-            <th className="pb-2 font-medium">Origen</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {movimientos.map((movimiento) => (
-            <tr key={movimiento.id}>
-              <td className="whitespace-nowrap py-2 pr-4 text-slate-600">
-                {formatearFecha(movimiento.fecha)}
-              </td>
-              <td className="py-2 pr-4">
-                <EtiquetaMovimiento tipo={movimiento.tipo} />
-              </td>
-              <td className="py-2 pr-4 text-right tabular-nums">
-                {movimiento.cantidad}
-              </td>
-              <td className="py-2 text-slate-600">
-                {/* Una reserva, liberación o salida viene de una solicitud; una entrada, no. */}
-                {movimiento.solicitudId ? (
-                  <Link
-                    href={`/solicitudes/${movimiento.solicitudId}`}
-                    className="font-medium text-slate-900 hover:underline"
-                  >
-                    {movimiento.solicitudCodigo}
-                  </Link>
-                ) : (
-                  (movimiento.nota ?? "Entrada de mercancía")
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Fecha</TableHead>
+          <TableHead>Tipo</TableHead>
+          <TableHead className="text-right">Cantidad</TableHead>
+          <TableHead>Origen</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {movimientos.map((movimiento) => (
+          <TableRow key={movimiento.id}>
+            <TableCell className="text-muted-foreground">
+              {formatearFecha(movimiento.fecha)}
+            </TableCell>
+            <TableCell>
+              <EtiquetaMovimiento tipo={movimiento.tipo} />
+            </TableCell>
+            <TableCell className="text-right font-medium tabular-nums">
+              {movimiento.cantidad}
+            </TableCell>
+            <TableCell className="text-muted-foreground">
+              {/* Una reserva, liberación o salida viene de una solicitud; una entrada, no. */}
+              {movimiento.solicitudId ? (
+                <Link
+                  href={`/solicitudes/${movimiento.solicitudId}`}
+                  className="font-medium text-primary hover:underline"
+                >
+                  {movimiento.solicitudCodigo}
+                </Link>
+              ) : (
+                (movimiento.nota ?? "Entrada de mercancía")
+              )}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }

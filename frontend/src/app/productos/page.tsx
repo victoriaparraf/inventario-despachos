@@ -1,10 +1,29 @@
 "use client";
 
+import { SearchIcon } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
+import { BarraExistencias } from "@/components/barra-existencias";
+import { EncabezadoPagina } from "@/components/encabezado-pagina";
 import { Cargando, MensajeError, Vacio } from "@/components/estados";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { api } from "@/lib/api";
 import { useDatos } from "@/lib/use-datos";
+import { cn } from "@/lib/utils";
 
 /** Pantalla "/productos" (CU-01): listado con búsqueda por código o nombre. */
 export default function PaginaProductos() {
@@ -29,92 +48,121 @@ export default function PaginaProductos() {
   }
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Productos</h1>
+    <>
+      <EncabezadoPagina
+        titulo="Productos"
+        descripcion="Existencias de cada producto: físico, reservado y disponible."
+      />
 
-      <form onSubmit={buscar} className="flex flex-col gap-2 sm:flex-row">
-        <input
-          type="search"
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          placeholder="Buscar por código o nombre…"
-          aria-label="Buscar productos"
-          className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-500 focus:outline-none sm:max-w-sm"
-        />
+      <form
+        onSubmit={buscar}
+        role="search"
+        className="mb-4 flex flex-col gap-2 sm:flex-row"
+      >
+        <InputGroup className="sm:max-w-sm">
+          <InputGroupAddon>
+            <SearchIcon aria-hidden="true" />
+          </InputGroupAddon>
+          <InputGroupInput
+            type="search"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            placeholder="Buscar por código o nombre…"
+            aria-label="Buscar productos"
+          />
+        </InputGroup>
         <div className="flex gap-2">
-          <button
-            type="submit"
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
-          >
-            Buscar
-          </button>
+          <Button type="submit">Buscar</Button>
           {busqueda && (
-            <button
-              type="button"
-              onClick={limpiar}
-              className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100"
-            >
+            <Button type="button" variant="outline" onClick={limpiar}>
               Limpiar
-            </button>
+            </Button>
           )}
         </div>
       </form>
 
-      {cargando ? (
-        <Cargando />
-      ) : error ? (
-        <MensajeError mensaje={error} onReintentar={recargar} />
-      ) : !datos || datos.length === 0 ? (
-        <Vacio
-          texto={
-            busqueda
-              ? `Ningún producto coincide con «${busqueda}».`
-              : "No hay productos registrados."
-          }
-        />
-      ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th className="px-4 py-3 font-medium">Código</th>
-                <th className="px-4 py-3 font-medium">Nombre</th>
-                <th className="px-4 py-3 text-right font-medium">Físico</th>
-                <th className="px-4 py-3 text-right font-medium">Reservado</th>
-                <th className="px-4 py-3 text-right font-medium">Disponible</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+      <Card className="py-0 shadow-xs">
+        {cargando ? (
+          <Cargando />
+        ) : error ? (
+          <div className="p-4">
+            <MensajeError mensaje={error} onReintentar={recargar} />
+          </div>
+        ) : !datos || datos.length === 0 ? (
+          <Vacio
+            texto={
+              busqueda
+                ? `Ningún producto coincide con «${busqueda}».`
+                : "No hay productos registrados."
+            }
+          />
+        ) : (
+          <Table>
+            <caption className="sr-only">Productos con sus existencias</caption>
+            <TableHeader className="bg-muted/50">
+              <TableRow>
+                <TableHead className="pl-4">Código</TableHead>
+                <TableHead>Nombre</TableHead>
+                <TableHead className="text-right">Físico</TableHead>
+                <TableHead className="text-right">Reservado</TableHead>
+                <TableHead className="text-right">Disponible</TableHead>
+                <TableHead className="w-32 pr-4">
+                  <span className="sr-only">Proporción disponible</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {datos.map((producto) => (
-                <tr key={producto.id} className="hover:bg-slate-50">
-                  <td className="whitespace-nowrap px-4 py-3 font-medium">
+                <TableRow key={producto.id}>
+                  <TableCell className="pl-4 font-medium">
                     <Link
                       href={`/productos/${producto.id}`}
-                      className="hover:underline"
+                      className="text-primary hover:underline"
                     >
                       {producto.codigo}
                     </Link>
-                  </td>
-                  <td className="px-4 py-3">{producto.nombre}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">
+                  </TableCell>
+                  <TableCell>{producto.nombre}</TableCell>
+                  <TableCell className="text-right tabular-nums">
                     {producto.fisico}
-                  </td>
-                  <td className="px-4 py-3 text-right tabular-nums">
+                  </TableCell>
+                  <TableCell className="text-right text-muted-foreground tabular-nums">
                     {producto.reservado}
-                  </td>
-                  <td
-                    className={`px-4 py-3 text-right font-semibold tabular-nums ${
-                      producto.disponible === 0 ? "text-amber-600" : ""
-                    }`}
+                  </TableCell>
+                  <TableCell
+                    className={cn(
+                      "text-right font-semibold tabular-nums",
+                      producto.disponible === 0 &&
+                        "text-red-600 dark:text-red-400",
+                    )}
                   >
                     {producto.disponible}
-                  </td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="pr-4">
+                    <BarraExistencias producto={producto} />
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
+            </TableBody>
+          </Table>
+        )}
+      </Card>
+      <p className="mt-3 flex items-center gap-4 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1.5">
+          <span
+            className="size-2 rounded-full bg-emerald-500"
+            aria-hidden="true"
+          />
+          Disponible
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span
+            className="size-2 rounded-full bg-amber-400"
+            aria-hidden="true"
+          />
+          Reservado
+        </span>
+      </p>
+    </>
   );
 }

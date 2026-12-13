@@ -13,26 +13,43 @@ export const ACCIONES_POR_ESTADO: Record<EstadoSolicitud, AccionSolicitud[]> = {
   DESPACHADA: [],
 };
 
-/** Texto del botón y pregunta de confirmación de cada acción. */
+/**
+ * Texto del botón de cada acción y, si no se puede deshacer, lo que pregunta el
+ * diálogo de confirmación antes de ejecutarla.
+ */
 export const TEXTO_ACCION: Record<
   AccionSolicitud,
-  { boton: string; enCurso: string; pregunta: string | null }
+  {
+    boton: string;
+    enCurso: string;
+    peligrosa: boolean;
+    confirmacion: { titulo: string; descripcion: string } | null;
+  }
 > = {
   confirmar: {
     boton: "Confirmar y reservar",
     enCurso: "Confirmando…",
-    pregunta: null, // se puede cancelar después, no hace falta preguntar
+    peligrosa: false,
+    confirmacion: null, // se puede cancelar después, no hace falta preguntar
   },
   cancelar: {
     boton: "Cancelar solicitud",
     enCurso: "Cancelando…",
-    pregunta:
-      "¿Cancelar la solicitud? Si estaba confirmada se libera lo reservado. No se puede deshacer.",
+    peligrosa: true,
+    confirmacion: {
+      titulo: "¿Cancelar la solicitud?",
+      descripcion:
+        "Si estaba confirmada, se libera la mercancía reservada. Esta acción no se puede deshacer.",
+    },
   },
   despachar: {
     boton: "Marcar como despachada",
     enCurso: "Despachando…",
-    pregunta:
-      "¿Despachar la solicitud? Se descuenta el inventario físico. No se puede deshacer.",
+    peligrosa: false,
+    confirmacion: {
+      titulo: "¿Despachar la solicitud?",
+      descripcion:
+        "Se descuenta del inventario físico lo reservado. Esta acción no se puede deshacer.",
+    },
   },
 };

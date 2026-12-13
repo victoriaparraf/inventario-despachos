@@ -1,7 +1,21 @@
 "use client";
 
+import { CircleCheckIcon } from "lucide-react";
 import { useState } from "react";
+import { MensajeError } from "@/components/estados";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { api, ErrorDeApi } from "@/lib/api";
+import { invalidarCatalogo } from "@/lib/catalogo-productos";
 import { generarClaveIdempotencia } from "@/lib/clave-idempotencia";
 import type { EntradaRegistrada } from "@/lib/tipos";
 import { validarCantidad, validarLargo } from "@/lib/validaciones";
@@ -65,6 +79,7 @@ export function FormularioEntrada({
       setNota("");
       setIntentado(false);
       setClave(generarClaveIdempotencia()); // la próxima entrada es otra operación
+      invalidarCatalogo(); // cambió el disponible de este producto
       onRegistrada(resultado);
     } catch (e) {
       // Se conserva la misma clave: reintentar es seguro.
@@ -76,70 +91,71 @@ export function FormularioEntrada({
   }
 
   return (
-    <form onSubmit={enviar} className="space-y-4" noValidate>
-      <div>
-        <label htmlFor="cantidad" className="block text-sm font-medium">
-          Cantidad que llegó
-        </label>
-        <input
-          id="cantidad"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          step={1}
-          value={cantidad}
-          onChange={(e) => setCantidad(e.target.value)}
-          className={`mt-1 w-full rounded-md border bg-white px-3 py-2 text-sm focus:outline-none ${
-            errorCantidad
-              ? "border-red-400 focus:border-red-500"
-              : "border-slate-300 focus:border-slate-500"
-          }`}
-        />
-        {errorCantidad && (
-          <p className="mt-1 text-xs text-red-700">{errorCantidad}</p>
+    <form onSubmit={enviar} noValidate>
+      <FieldGroup className="gap-4">
+        <Field data-invalid={!!errorCantidad || undefined}>
+          <FieldLabel htmlFor="cantidad">Cantidad que llegó</FieldLabel>
+          <Input
+            id="cantidad"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            step={1}
+            value={cantidad}
+            onChange={(e) => setCantidad(e.target.value)}
+            aria-invalid={!!errorCantidad || undefined}
+            aria-describedby={errorCantidad ? "cantidad-error" : undefined}
+          />
+          {errorCantidad && (
+            <FieldError id="cantidad-error">{errorCantidad}</FieldError>
+          )}
+        </Field>
+
+        <Field data-invalid={!!errorNota || undefined}>
+          <FieldLabel htmlFor="nota">
+            Nota{" "}
+            <span className="font-normal text-muted-foreground">
+              (opcional)
+            </span>
+          </FieldLabel>
+          <Textarea
+            id="nota"
+            rows={2}
+            value={nota}
+            onChange={(e) => setNota(e.target.value)}
+            placeholder="Proveedor, factura, comentario…"
+            aria-invalid={!!errorNota || undefined}
+            aria-describedby="nota-ayuda"
+          />
+          {errorNota ? (
+            <FieldError id="nota-ayuda">{errorNota}</FieldError>
+          ) : (
+            <FieldDescription id="nota-ayuda">
+              Hasta {LARGO_MAXIMO_NOTA} caracteres.
+            </FieldDescription>
+          )}
+        </Field>
+
+        {error && (
+          <MensajeError titulo="No se registró la entrada" mensaje={error} />
         )}
-      </div>
+        {exito && (
+          <Alert
+            role="status"
+            className="border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300"
+          >
+            <CircleCheckIcon aria-hidden="true" />
+            <AlertDescription className="text-current">
+              {exito}
+            </AlertDescription>
+          </Alert>
+        )}
 
-      <div>
-        <label htmlFor="nota" className="block text-sm font-medium">
-          Nota <span className="font-normal text-slate-500">(opcional)</span>
-        </label>
-        <textarea
-          id="nota"
-          rows={2}
-          value={nota}
-          onChange={(e) => setNota(e.target.value)}
-          placeholder="Proveedor, factura, comentario…"
-          className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
-        />
-        {errorNota && <p className="mt-1 text-xs text-red-700">{errorNota}</p>}
-      </div>
-
-      {error && (
-        <p
-          className="rounded-md bg-red-50 p-3 text-sm text-red-800"
-          role="alert"
-        >
-          {error}
-        </p>
-      )}
-      {exito && (
-        <p
-          className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800"
-          role="status"
-        >
-          {exito}
-        </p>
-      )}
-
-      {/* Deshabilitado mientras se envía: evita el doble clic (I1 de ADR-0003). */}
-      <button
-        type="submit"
-        disabled={enviando}
-        className="w-full rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {enviando ? "Registrando…" : "Registrar entrada"}
-      </button>
+        {/* Deshabilitado mientras se envía: evita el doble clic (I1 de ADR-0003). */}
+        <Button type="submit" disabled={enviando} className="w-full">
+          {enviando ? "Registrando…" : "Registrar entrada"}
+        </Button>
+      </FieldGroup>
     </form>
   );
 }

@@ -1,21 +1,40 @@
 "use client";
 
+import { AlertCircleIcon, PencilIcon } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
+import { DialogoConfirmacion } from "@/components/dialogo-confirmacion";
 import { EditarRenglones } from "@/components/editar-renglones";
+import { EncabezadoPagina } from "@/components/encabezado-pagina";
 import { EtiquetaEstado } from "@/components/etiqueta-estado";
 import { Cargando, MensajeError, Vacio } from "@/components/estados";
 import { Seccion } from "@/components/seccion";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { ACCIONES_POR_ESTADO, TEXTO_ACCION } from "@/lib/acciones-solicitud";
 import { type AccionSolicitud, api, ErrorDeApi } from "@/lib/api";
+import { invalidarCatalogo } from "@/lib/catalogo-productos";
 import { formatearFecha, NOMBRE_ESTADO } from "@/lib/formato";
 import type { FaltanteDeInventario, SolicitudDetalle } from "@/lib/tipos";
 import { useDatos } from "@/lib/use-datos";
+import { cn } from "@/lib/utils";
+
+const VOLVER = { href: "/solicitudes", texto: "Volver a solicitudes" };
 
 /**
  * Pantalla "/solicitudes/[id]" (CU-05, CU-06, CU-07, CU-08): la solicitud con sus
  * renglones e historial, y los botones para confirmarla, cancelarla o despacharla.
+ * Distribución: renglones a la izquierda; resumen e historial a la derecha.
  */
 export default function PaginaSolicitud() {
   const { id } = useParams<{ id: string }>();
@@ -26,16 +45,23 @@ export default function PaginaSolicitud() {
   const [enCurso, setEnCurso] = useState<AccionSolicitud | null>(null);
   const [errorAccion, setErrorAccion] = useState<ErrorDeApi | null>(null);
   const [editando, setEditando] = useState(false);
+  // La acción que espera confirmación en el diálogo (null = diálogo cerrado).
+  const [porConfirmar, setPorConfirmar] = useState<AccionSolicitud | null>(
+    null,
+  );
+
+  /** Al pulsar un botón: si la acción no se puede deshacer, primero se pregunta. */
+  function pedirAccion(accion: AccionSolicitud) {
+    if (TEXTO_ACCION[accion].confirmacion) setPorConfirmar(accion);
+    else void ejecutar(accion);
+  }
 
   async function ejecutar(accion: AccionSolicitud) {
-    const pregunta = TEXTO_ACCION[accion].pregunta;
-    // window.confirm muestra el cuadro "Aceptar / Cancelar" del navegador.
-    if (pregunta && !window.confirm(pregunta)) return;
-
     setEnCurso(accion);
     setErrorAccion(null);
     try {
       await api.cambiarEstado(id, accion);
+      invalidarCatalogo(); // reservar, liberar o despachar cambia existencias
     } catch (e) {
       setErrorAccion(
         e instanceof ErrorDeApi
@@ -53,105 +79,157 @@ export default function PaginaSolicitud() {
   if (cargando && !datos) return <Cargando />;
   if (error || !datos) {
     return (
-      <div className="space-y-4">
-        <VolverASolicitudes />
+      <>
+        <EncabezadoPagina titulo="Solicitud" volver={VOLVER} />
         <MensajeError mensaje={error ?? "Sin datos."} onReintentar={recargar} />
-      </div>
+      </>
     );
   }
 
   const acciones = ACCIONES_POR_ESTADO[datos.estado];
+  const textoDialogo = porConfirmar ? TEXTO_ACCION[porConfirmar] : null;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <VolverASolicitudes />
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">{datos.codigo}</h1>
-          <EtiquetaEstado estado={datos.estado} />
-        </div>
-        <p className="mt-1 text-sm text-slate-600">
-          Solicitante: <span className="font-medium">{datos.solicitante}</span>
-          {datos.observaciones && <> · {datos.observaciones}</>}
-        </p>
-      </div>
-
-      {acciones.length > 0 && !editando && (
-        <div className="flex flex-col gap-2 sm:flex-row">
-          {acciones.map((accion) => (
-            <button
+    <>
+      <EncabezadoPagina
+        titulo={datos.codigo}
+        extra={<EtiquetaEstado estado={datos.estado} />}
+        descripcion={`Pedida por ${datos.solicitante}`}
+        volver={VOLVER}
+        acciones={
+          !editando &&
+          acciones.map((accion) => (
+            <Button
               key={accion}
               type="button"
-              onClick={() => ejecutar(accion)}
+              variant={TEXTO_ACCION[accion].peligrosa ? "outline" : "default"}
+              onClick={() => pedirAccion(accion)}
               // Deshabilitados mientras hay una acción en curso (evita el doble clic).
               // La protección real es el backend: una segunda petición recibe 409.
               disabled={enCurso !== null}
-              className={`rounded-md px-4 py-2 text-sm font-medium disabled:opacity-50 ${
-                accion === "cancelar"
-                  ? "border border-red-300 bg-white text-red-700 hover:bg-red-50"
-                  : "bg-slate-900 text-white hover:bg-slate-700"
-              }`}
+              className={cn(
+                TEXTO_ACCION[accion].peligrosa &&
+                  "text-destructive hover:bg-destructive/10 hover:text-destructive",
+              )}
             >
               {enCurso === accion
                 ? TEXTO_ACCION[accion].enCurso
                 : TEXTO_ACCION[accion].boton}
-            </button>
-          ))}
+            </Button>
+          ))
+        }
+      />
+
+      {textoDialogo && porConfirmar && textoDialogo.confirmacion && (
+        <DialogoConfirmacion
+          abierto
+          onCambiarAbierto={(abierto) => !abierto && setPorConfirmar(null)}
+          titulo={textoDialogo.confirmacion.titulo}
+          descripcion={textoDialogo.confirmacion.descripcion}
+          textoConfirmar={textoDialogo.boton}
+          peligroso={textoDialogo.peligrosa}
+          onConfirmar={() => void ejecutar(porConfirmar)}
+        />
+      )}
+
+      {errorAccion && (
+        <div className="mb-6">
+          <ErrorDeAccion error={errorAccion} solicitud={datos} />
         </div>
       )}
 
-      {errorAccion && <ErrorDeAccion error={errorAccion} solicitud={datos} />}
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <Seccion titulo="Productos">
-            {editando ? (
-              <EditarRenglones
-                solicitud={datos}
-                onTerminar={(guardado) => {
-                  setEditando(false);
-                  if (guardado) recargar();
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+        <Seccion
+          titulo="Productos"
+          className="lg:col-span-2"
+          accion={
+            // Solo un borrador se edita (D-01).
+            datos.estado === "BORRADOR" &&
+            !editando && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setErrorAccion(null);
+                  setEditando(true);
                 }}
-              />
-            ) : (
-              <>
-                <TablaRenglones solicitud={datos} />
-                {/* Solo un borrador se edita (D-01). */}
-                {datos.estado === "BORRADOR" && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setErrorAccion(null);
-                      setEditando(true);
-                    }}
-                    className="mt-4 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100"
-                  >
-                    Editar productos
-                  </button>
-                )}
-              </>
-            )}
+              >
+                <PencilIcon aria-hidden="true" data-icon="inline-start" />
+                Editar
+              </Button>
+            )
+          }
+        >
+          {editando ? (
+            <EditarRenglones
+              solicitud={datos}
+              onTerminar={(guardado) => {
+                setEditando(false);
+                if (guardado) recargar();
+              }}
+            />
+          ) : (
+            <TablaRenglones solicitud={datos} />
+          )}
+        </Seccion>
+
+        <div className="space-y-6">
+          <Seccion titulo="Resumen">
+            <dl className="space-y-3 text-sm">
+              <Dato etiqueta="Estado">{NOMBRE_ESTADO[datos.estado]}</Dato>
+              <Dato etiqueta="Solicitante">{datos.solicitante}</Dato>
+              <Dato etiqueta="Observaciones">{datos.observaciones ?? "—"}</Dato>
+              <Dato etiqueta="Creada">{formatearFecha(datos.creadoEn)}</Dato>
+              <Dato etiqueta="Actualizada">
+                {formatearFecha(datos.actualizadoEn)}
+              </Dato>
+            </dl>
+          </Seccion>
+
+          <Seccion titulo="Historial">
+            {/* De la creación al estado actual (RF-10), como línea de tiempo. */}
+            <ol className="relative space-y-5 border-l pl-5">
+              {datos.historial.map((cambio, i) => (
+                <li key={i} className="relative text-sm">
+                  <span
+                    className={cn(
+                      "absolute top-1 -left-[25px] size-2.5 rounded-full ring-4 ring-card",
+                      i === datos.historial.length - 1
+                        ? "bg-primary"
+                        : "bg-muted-foreground/40",
+                    )}
+                    aria-hidden="true"
+                  />
+                  <p className="font-medium">
+                    {cambio.estadoAnterior
+                      ? `${NOMBRE_ESTADO[cambio.estadoAnterior]} → ${NOMBRE_ESTADO[cambio.estadoNuevo]}`
+                      : "Creada como borrador"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {formatearFecha(cambio.fecha)}
+                  </p>
+                </li>
+              ))}
+            </ol>
           </Seccion>
         </div>
-
-        <Seccion titulo="Historial de estados">
-          {/* De la creación al estado actual (RF-10). */}
-          <ol className="space-y-3">
-            {datos.historial.map((cambio, i) => (
-              <li key={i} className="text-sm">
-                <p className="font-medium">
-                  {cambio.estadoAnterior
-                    ? `${NOMBRE_ESTADO[cambio.estadoAnterior]} → ${NOMBRE_ESTADO[cambio.estadoNuevo]}`
-                    : "Creada como borrador"}
-                </p>
-                <p className="text-xs text-slate-500">
-                  {formatearFecha(cambio.fecha)}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </Seccion>
       </div>
+    </>
+  );
+}
+
+/** Una fila etiqueta / valor del resumen. */
+function Dato({
+  etiqueta,
+  children,
+}: {
+  etiqueta: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex justify-between gap-4">
+      <dt className="text-muted-foreground">{etiqueta}</dt>
+      <dd className="text-right font-medium">{children}</dd>
     </div>
   );
 }
@@ -160,31 +238,47 @@ function TablaRenglones({ solicitud }: { solicitud: SolicitudDetalle }) {
   if (solicitud.detalles.length === 0) {
     return <Vacio texto="La solicitud todavía no tiene productos." />;
   }
+  const totalUnidades = solicitud.detalles.reduce((s, r) => s + r.cantidad, 0);
   return (
-    <table className="w-full text-left text-sm">
-      <thead className="text-xs uppercase text-slate-500">
-        <tr>
-          <th className="pb-2 pr-4 font-medium">Producto</th>
-          <th className="pb-2 text-right font-medium">Cantidad</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-slate-100">
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Producto</TableHead>
+          <TableHead className="text-right">Cantidad</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {solicitud.detalles.map((renglon) => (
-          <tr key={renglon.productoId}>
-            <td className="py-2 pr-4">
+          <TableRow key={renglon.productoId}>
+            <TableCell>
               <Link
                 href={`/productos/${renglon.productoId}`}
-                className="font-medium hover:underline"
+                className="font-medium text-primary hover:underline"
               >
                 {renglon.productoCodigo}
               </Link>{" "}
-              <span className="text-slate-500">{renglon.productoNombre}</span>
-            </td>
-            <td className="py-2 text-right tabular-nums">{renglon.cantidad}</td>
-          </tr>
+              <span className="text-muted-foreground">
+                {renglon.productoNombre}
+              </span>
+            </TableCell>
+            <TableCell className="text-right font-medium tabular-nums">
+              {renglon.cantidad}
+            </TableCell>
+          </TableRow>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+      <TableFooter>
+        <TableRow>
+          <TableCell>
+            {solicitud.detalles.length}{" "}
+            {solicitud.detalles.length === 1 ? "producto" : "productos"}
+          </TableCell>
+          <TableCell className="text-right tabular-nums">
+            {totalUnidades} unidades
+          </TableCell>
+        </TableRow>
+      </TableFooter>
+    </Table>
   );
 }
 
@@ -208,14 +302,12 @@ function ErrorDeAccion({
       ?.productoCodigo ?? productoId;
 
   return (
-    <div
-      className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
-      role="alert"
-    >
-      <p className="font-medium">{error.message}</p>
+    <Alert variant="destructive" className="border-destructive/30">
+      <AlertCircleIcon aria-hidden="true" />
+      <AlertTitle>{error.message}</AlertTitle>
       {faltantes.length > 0 && (
-        <>
-          <ul className="mt-2 list-disc pl-5">
+        <AlertDescription>
+          <ul className="list-disc pl-5">
             {faltantes.map((f) => (
               <li key={f.productoId}>
                 {codigoDe(f.productoId)}: pides {f.solicitado}, hay{" "}
@@ -223,23 +315,12 @@ function ErrorDeAccion({
               </li>
             ))}
           </ul>
-          <p className="mt-2">
+          <p>
             No se reservó nada. Ajusta las cantidades o registra una entrada y
             vuelve a confirmar.
           </p>
-        </>
+        </AlertDescription>
       )}
-    </div>
-  );
-}
-
-function VolverASolicitudes() {
-  return (
-    <Link
-      href="/solicitudes"
-      className="text-sm text-slate-600 hover:text-slate-900 hover:underline"
-    >
-      ← Volver a solicitudes
-    </Link>
+    </Alert>
   );
 }

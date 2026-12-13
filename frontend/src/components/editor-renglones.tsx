@@ -1,15 +1,40 @@
 "use client";
 
+import { PlusIcon, Trash2Icon } from "lucide-react";
+import { SelectorProducto } from "@/components/selector-producto";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import type { Producto } from "@/lib/tipos";
 import { validarCantidad } from "@/lib/validaciones";
 
 /**
  * Un renglón MIENTRAS se edita: la cantidad es texto (lo que hay escrito en el
  * campo, que puede estar vacío o mal) y el producto puede no estar elegido aún.
+ *
+ * `clave` identifica la fila mientras existe y es la `key` de React. Antes se
+ * usaba el índice: al quitar una fila del medio, las de abajo cambiaban de
+ * índice y React podía reutilizar el estado interno de los campos de otra fila.
+ * Con una clave propia, cada fila conserva lo suyo.
  */
 export interface RenglonEnEdicion {
+  clave: string;
   productoId: string;
   cantidad: string;
+}
+
+let contador = 0;
+/** Clave única para una fila nueva (solo vive en el navegador, no va a la API). */
+export function nuevoRenglon(
+  datos: Partial<Omit<RenglonEnEdicion, "clave">> = {},
+): RenglonEnEdicion {
+  contador += 1;
+  return {
+    clave: `renglon-${contador}`,
+    productoId: "",
+    cantidad: "",
+    ...datos,
+  };
 }
 
 /**
@@ -32,18 +57,18 @@ export function EditorRenglones({
   mostrarErrores: boolean;
 }) {
   // Nunca se modifica el arreglo recibido: se arma uno nuevo y se entrega al padre.
-  function cambiar(indice: number, cambios: Partial<RenglonEnEdicion>) {
+  function cambiar(clave: string, cambios: Partial<RenglonEnEdicion>) {
     onChange(
-      renglones.map((r, i) => (i === indice ? { ...r, ...cambios } : r)),
+      renglones.map((r) => (r.clave === clave ? { ...r, ...cambios } : r)),
     );
   }
 
-  function quitar(indice: number) {
-    onChange(renglones.filter((_, i) => i !== indice));
+  function quitar(clave: string) {
+    onChange(renglones.filter((r) => r.clave !== clave));
   }
 
   function agregar() {
-    onChange([...renglones, { productoId: "", cantidad: "" }]);
+    onChange([...renglones, nuevoRenglon()]);
   }
 
   const elegidos = new Set(renglones.map((r) => r.productoId));
@@ -51,7 +76,7 @@ export function EditorRenglones({
   return (
     <div className="space-y-3">
       {renglones.length === 0 && (
-        <p className="text-sm text-slate-500">
+        <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
           Sin productos todavía. Puedes guardar el borrador vacío y completarlo
           después, pero para confirmarlo hace falta al menos uno.
         </p>
@@ -68,95 +93,96 @@ export function EditorRenglones({
         // Un borrador no reserva nada, así que no se bloquea: solo se avisa.
         const superaDisponible =
           producto && Number(renglon.cantidad) > producto.disponible;
+        const idProducto = `${renglon.clave}-producto`;
+        const idCantidad = `${renglon.clave}-cantidad`;
+        const idMensajes = `${renglon.clave}-mensajes`;
 
         return (
           <div
-            // El índice sirve de key porque las filas no se reordenan.
-            key={indice}
-            className="rounded-md border border-slate-200 p-3"
+            key={renglon.clave}
+            className="rounded-lg border bg-muted/30 p-3"
+            role="group"
+            aria-label={`Producto ${indice + 1}`}
           >
             {/* En móvil, uno debajo del otro; desde sm, en una fila. */}
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-              <div className="flex-1">
-                <label className="sr-only" htmlFor={`producto-${indice}`}>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <Label htmlFor={idProducto} className="text-xs">
                   Producto
-                </label>
-                <select
-                  id={`producto-${indice}`}
-                  value={renglon.productoId}
-                  onChange={(e) =>
-                    cambiar(indice, { productoId: e.target.value })
+                </Label>
+                <SelectorProducto
+                  id={idProducto}
+                  productos={productos}
+                  valor={renglon.productoId}
+                  onCambiar={(productoId) =>
+                    cambiar(renglon.clave, { productoId })
                   }
-                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
-                >
-                  <option value="">Elige un producto…</option>
-                  {productos.map((p) => (
-                    <option
-                      key={p.id}
-                      value={p.id}
-                      // Un producto solo puede ir en un renglón (D-12).
-                      disabled={
-                        elegidos.has(p.id) && p.id !== renglon.productoId
-                      }
-                    >
-                      {p.codigo} · {p.nombre} (disponible {p.disponible})
-                    </option>
-                  ))}
-                </select>
-                {errorProducto && (
-                  <p className="mt-1 text-xs text-red-700">{errorProducto}</p>
-                )}
+                  ocupados={elegidos}
+                  invalido={!!errorProducto}
+                  descripcionId={idMensajes}
+                />
               </div>
 
-              <div className="sm:w-32">
-                <label className="sr-only" htmlFor={`cantidad-${indice}`}>
+              <div className="space-y-1.5 sm:w-32">
+                <Label htmlFor={idCantidad} className="text-xs">
                   Cantidad
-                </label>
-                <input
-                  id={`cantidad-${indice}`}
+                </Label>
+                <Input
+                  id={idCantidad}
                   type="number"
                   inputMode="numeric"
                   min={1}
                   step={1}
-                  placeholder="Cantidad"
                   value={renglon.cantidad}
                   onChange={(e) =>
-                    cambiar(indice, { cantidad: e.target.value })
+                    cambiar(renglon.clave, { cantidad: e.target.value })
                   }
-                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+                  aria-invalid={!!errorCantidad || undefined}
+                  aria-describedby={idMensajes}
+                  className="bg-background"
                 />
               </div>
 
-              <button
+              <Button
                 type="button"
-                onClick={() => quitar(indice)}
-                className="rounded-md px-3 py-2 text-sm text-red-700 hover:bg-red-50"
+                variant="ghost"
+                size="icon"
+                onClick={() => quitar(renglon.clave)}
+                aria-label={`Quitar el producto ${indice + 1}`}
+                className="self-end text-muted-foreground hover:text-destructive"
               >
-                Quitar
-              </button>
+                <Trash2Icon aria-hidden="true" />
+              </Button>
             </div>
 
-            {errorCantidad && (
-              <p className="mt-1 text-xs text-red-700">{errorCantidad}</p>
-            )}
-            {!errorCantidad && superaDisponible && (
-              <p className="mt-1 text-xs text-amber-700">
-                Supera el disponible actual ({producto.disponible}): al
-                confirmar no alcanzaría.
-              </p>
-            )}
+            <div id={idMensajes} aria-live="polite">
+              {errorProducto && (
+                <p className="mt-2 text-xs text-destructive">{errorProducto}</p>
+              )}
+              {errorCantidad && (
+                <p className="mt-2 text-xs text-destructive">{errorCantidad}</p>
+              )}
+              {!errorCantidad && superaDisponible && (
+                <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
+                  Supera el disponible actual ({producto.disponible}): al
+                  confirmar no alcanzaría.
+                </p>
+              )}
+            </div>
           </div>
         );
       })}
 
-      <button
+      <Button
         type="button"
+        variant="outline"
         onClick={agregar}
         disabled={renglones.length >= productos.length}
-        className="rounded-md border border-dashed border-slate-400 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+        className="w-full border-dashed"
       >
-        + Agregar producto
-      </button>
+        <PlusIcon aria-hidden="true" data-icon="inline-start" />
+        Agregar producto
+      </Button>
     </div>
   );
 }

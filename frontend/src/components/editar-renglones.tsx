@@ -4,17 +4,21 @@ import { useState } from "react";
 import {
   aRenglonesNuevos,
   EditorRenglones,
+  nuevoRenglon,
   type RenglonEnEdicion,
   renglonesValidos,
 } from "@/components/editor-renglones";
 import { Cargando, MensajeError } from "@/components/estados";
+import { Button } from "@/components/ui/button";
 import { api, ErrorDeApi } from "@/lib/api";
+import { obtenerCatalogo } from "@/lib/catalogo-productos";
 import type { SolicitudDetalle } from "@/lib/tipos";
 import { useDatos } from "@/lib/use-datos";
 
 /**
  * Edición de los renglones de un borrador, dentro del detalle de la solicitud.
- * Es un componente aparte para pedir la lista de productos solo cuando se edita.
+ * La lista de productos sale del catálogo compartido: si ya se pidió hace poco
+ * (por ejemplo, al crear la solicitud), no se vuelve a pedir.
  */
 export function EditarRenglones({
   solicitud,
@@ -24,13 +28,12 @@ export function EditarRenglones({
   /** guardado = true si se guardaron cambios (la pantalla vuelve a pedir la solicitud). */
   onTerminar: (guardado: boolean) => void;
 }) {
-  const productos = useDatos(api.buscarProductos);
+  const productos = useDatos(obtenerCatalogo);
   // Se parte de los renglones actuales, con la cantidad como texto.
   const [renglones, setRenglones] = useState<RenglonEnEdicion[]>(() =>
-    solicitud.detalles.map((d) => ({
-      productoId: d.productoId,
-      cantidad: String(d.cantidad),
-    })),
+    solicitud.detalles.map((d) =>
+      nuevoRenglon({ productoId: d.productoId, cantidad: String(d.cantidad) }),
+    ),
   );
   const [intentado, setIntentado] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -71,30 +74,20 @@ export function EditarRenglones({
         mostrarErrores={intentado}
       />
       {error && (
-        <p
-          className="rounded-md bg-red-50 p-3 text-sm text-red-800"
-          role="alert"
-        >
-          {error}
-        </p>
+        <MensajeError titulo="No se guardaron los cambios" mensaje={error} />
       )}
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={guardar}
-          disabled={guardando}
-          className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
-        >
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" onClick={guardar} disabled={guardando}>
           {guardando ? "Guardando…" : "Guardar cambios"}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="outline"
           onClick={() => onTerminar(false)}
           disabled={guardando}
-          className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100"
         >
           Descartar
-        </button>
+        </Button>
       </div>
     </div>
   );

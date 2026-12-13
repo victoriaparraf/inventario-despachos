@@ -1,17 +1,28 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   aRenglonesNuevos,
   EditorRenglones,
+  nuevoRenglon,
   type RenglonEnEdicion,
   renglonesValidos,
 } from "@/components/editor-renglones";
+import { EncabezadoPagina } from "@/components/encabezado-pagina";
 import { Cargando, MensajeError } from "@/components/estados";
 import { Seccion } from "@/components/seccion";
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { api, ErrorDeApi } from "@/lib/api";
+import { obtenerCatalogo } from "@/lib/catalogo-productos";
 import { useDatos } from "@/lib/use-datos";
 import { validarLargo } from "@/lib/validaciones";
 
@@ -21,13 +32,13 @@ import { validarLargo } from "@/lib/validaciones";
  */
 export default function PaginaNuevaSolicitud() {
   const router = useRouter();
-  // La lista de productos para elegir en cada renglón.
-  const productos = useDatos(api.buscarProductos);
+  // La lista de productos para elegir en cada renglón (catálogo compartido).
+  const productos = useDatos(obtenerCatalogo);
 
   const [solicitante, setSolicitante] = useState("");
   const [observaciones, setObservaciones] = useState("");
-  const [renglones, setRenglones] = useState<RenglonEnEdicion[]>([
-    { productoId: "", cantidad: "" },
+  const [renglones, setRenglones] = useState<RenglonEnEdicion[]>(() => [
+    nuevoRenglon(),
   ]);
   const [intentado, setIntentado] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -68,95 +79,118 @@ export default function PaginaNuevaSolicitud() {
     }
   }
 
-  if (productos.cargando) return <Cargando />;
+  const encabezado = (
+    <EncabezadoPagina
+      titulo="Nueva solicitud"
+      descripcion="Se guarda como borrador: todavía no reserva mercancía."
+      volver={{ href: "/solicitudes", texto: "Volver a solicitudes" }}
+    />
+  );
+
+  if (productos.cargando)
+    return (
+      <>
+        {encabezado}
+        <Cargando />
+      </>
+    );
   if (productos.error || !productos.datos) {
     return (
-      <MensajeError
-        mensaje={productos.error ?? "Sin datos."}
-        onReintentar={productos.recargar}
-      />
+      <>
+        {encabezado}
+        <MensajeError
+          mensaje={productos.error ?? "Sin datos."}
+          onReintentar={productos.recargar}
+        />
+      </>
     );
   }
 
   return (
-    <form onSubmit={guardar} className="space-y-6" noValidate>
-      <div>
-        <Link
-          href="/solicitudes"
-          className="text-sm text-slate-600 hover:text-slate-900 hover:underline"
-        >
-          ← Volver a solicitudes
-        </Link>
-        <h1 className="mt-2 text-2xl font-semibold">Nueva solicitud</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Se guarda como borrador: todavía no reserva mercancía.
-        </p>
-      </div>
+    <>
+      {encabezado}
+      <form onSubmit={guardar} noValidate>
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+          <Seccion titulo="Datos" descripcion="Quién pide y para qué.">
+            <FieldGroup className="gap-4">
+              <Field data-invalid={!!errorSolicitante || undefined}>
+                <FieldLabel htmlFor="solicitante">Solicitante</FieldLabel>
+                <Input
+                  id="solicitante"
+                  value={solicitante}
+                  onChange={(e) => setSolicitante(e.target.value)}
+                  placeholder="Tienda, cliente o área que pide"
+                  aria-invalid={!!errorSolicitante || undefined}
+                  aria-describedby={
+                    errorSolicitante ? "solicitante-error" : undefined
+                  }
+                />
+                {errorSolicitante && (
+                  <FieldError id="solicitante-error">
+                    {errorSolicitante}
+                  </FieldError>
+                )}
+              </Field>
+              <Field data-invalid={!!errorObservaciones || undefined}>
+                <FieldLabel htmlFor="observaciones">
+                  Observaciones{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (opcional)
+                  </span>
+                </FieldLabel>
+                <Textarea
+                  id="observaciones"
+                  rows={3}
+                  value={observaciones}
+                  onChange={(e) => setObservaciones(e.target.value)}
+                  placeholder="Destino, horario de entrega…"
+                  aria-invalid={!!errorObservaciones || undefined}
+                  aria-describedby={
+                    errorObservaciones ? "observaciones-error" : undefined
+                  }
+                />
+                {errorObservaciones && (
+                  <FieldError id="observaciones-error">
+                    {errorObservaciones}
+                  </FieldError>
+                )}
+              </Field>
+            </FieldGroup>
+          </Seccion>
 
-      <Seccion titulo="Datos">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div>
-            <label htmlFor="solicitante" className="block text-sm font-medium">
-              Solicitante
-            </label>
-            <input
-              id="solicitante"
-              value={solicitante}
-              onChange={(e) => setSolicitante(e.target.value)}
-              placeholder="Tienda, cliente o área que pide"
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+          <Seccion
+            titulo="Productos"
+            descripcion="Busca cada producto por código o nombre."
+            className="lg:col-span-2"
+          >
+            <EditorRenglones
+              productos={productos.datos}
+              renglones={renglones}
+              onChange={setRenglones}
+              mostrarErrores={intentado}
             />
-            {errorSolicitante && (
-              <p className="mt-1 text-xs text-red-700">{errorSolicitante}</p>
-            )}
-          </div>
-          <div>
-            <label
-              htmlFor="observaciones"
-              className="block text-sm font-medium"
-            >
-              Observaciones{" "}
-              <span className="font-normal text-slate-500">(opcional)</span>
-            </label>
-            <input
-              id="observaciones"
-              value={observaciones}
-              onChange={(e) => setObservaciones(e.target.value)}
-              placeholder="Destino, horario de entrega…"
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
-            />
-            {errorObservaciones && (
-              <p className="mt-1 text-xs text-red-700">{errorObservaciones}</p>
-            )}
-          </div>
+          </Seccion>
         </div>
-      </Seccion>
 
-      <Seccion titulo="Productos">
-        <EditorRenglones
-          productos={productos.datos}
-          renglones={renglones}
-          onChange={setRenglones}
-          mostrarErrores={intentado}
-        />
-      </Seccion>
+        {error && (
+          <div className="mt-6">
+            <MensajeError titulo="No se guardó la solicitud" mensaje={error} />
+          </div>
+        )}
 
-      {error && (
-        <p
-          className="rounded-md bg-red-50 p-3 text-sm text-red-800"
-          role="alert"
-        >
-          {error}
-        </p>
-      )}
-
-      <button
-        type="submit"
-        disabled={enviando}
-        className="w-full rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50 sm:w-auto"
-      >
-        {enviando ? "Guardando…" : "Guardar borrador"}
-      </button>
-    </form>
+        <div className="mt-6 flex flex-col-reverse gap-2 border-t pt-6 sm:flex-row sm:justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push("/solicitudes")}
+          >
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={enviando}>
+            {enviando ? "Guardando…" : "Guardar borrador"}
+          </Button>
+        </div>
+      </form>
+    </>
   );
 }

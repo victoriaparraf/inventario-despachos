@@ -1,3 +1,13 @@
+import { AlertCircleIcon, InboxIcon, LoaderCircleIcon } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from "@/components/ui/empty";
+
 /**
  * Los tres estados que toda pantalla muestra mientras pide datos:
  * cargando, error y vacío. Se reutilizan en todas las pantallas (DRY).
@@ -5,38 +15,55 @@
 
 export function Cargando({ texto = "Cargando…" }: { texto?: string }) {
   return (
-    <p className="py-10 text-center text-sm text-slate-500" role="status">
+    <p
+      className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground"
+      role="status"
+    >
+      <LoaderCircleIcon className="size-4 animate-spin" aria-hidden="true" />
       {texto}
     </p>
   );
 }
 
 export function MensajeError({
+  titulo = "No se pudo completar",
   mensaje,
   onReintentar,
 }: {
+  titulo?: string;
   mensaje: string;
   onReintentar?: () => void;
 }) {
   return (
-    <div
-      className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
-      role="alert"
-    >
-      <p>{mensaje}</p>
-      {onReintentar && (
-        <button
-          type="button"
-          onClick={onReintentar}
-          className="mt-3 rounded-md bg-red-700 px-3 py-1.5 font-medium text-white hover:bg-red-800"
-        >
-          Reintentar
-        </button>
-      )}
-    </div>
+    <Alert variant="destructive" className="border-destructive/30">
+      <AlertCircleIcon aria-hidden="true" />
+      <AlertTitle>{titulo}</AlertTitle>
+      <AlertDescription>
+        <p>{mensaje}</p>
+        {onReintentar && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onReintentar}
+            className="mt-2"
+          >
+            Reintentar
+          </Button>
+        )}
+      </AlertDescription>
+    </Alert>
   );
 }
 
 export function Vacio({ texto }: { texto: string }) {
-  return <p className="py-6 text-center text-sm text-slate-500">{texto}</p>;
+  return (
+    <Empty className="py-8">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <InboxIcon aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyDescription>{texto}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
 }
