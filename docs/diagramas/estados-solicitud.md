@@ -40,4 +40,4 @@ Cada transición también inserta una fila en `historial_estado_solicitud` (RF-1
 
 ## Dónde vive esta regla en el código
 
-La tabla de transiciones permitidas se define **en un solo lugar**, dentro de la entidad de dominio `Solicitud`. Si en la revisión técnica piden un estado nuevo (por ejemplo «En preparación»), el cambio se concentra ahí, en el enum de estados y en una migración.
+La tabla de transiciones permitidas se define **en un solo lugar**, dentro de la entidad de dominio `Solicitud`.

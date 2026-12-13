@@ -1,9 +1,5 @@
 # ADR-0002: Persistencia de datos
 
-- **Estado:** Aceptada
-- **Fecha:** 2026-12-12
-- **Relacionado con:** RN-01, RN-09, RNF-06, RNF-08; pregunta 04 y 08 del cuestionario
-
 ## Contexto
 
 El enunciado exige una base de datos relacional. Dentro de eso hay que decidir tres cosas:

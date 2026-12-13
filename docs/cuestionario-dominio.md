@@ -34,40 +34,29 @@ Los atributos de ambas son privados y se leen con `getFisico()`, `getEstado()`, 
 
 ## 02. ¿Qué reglas de negocio considera invariantes del sistema?
 
-Un invariante es algo que debe ser verdad **siempre**, después de cualquier operación, aunque falle a la mitad o llegue duplicada. Considero invariantes:
+Considero invariantes las reglas que deben cumplirse **en todo momento**, después de cualquier operación, sin importar cuál se ejecute ni si falla o se repite. Son cinco:
 
-| Invariante | Regla | Cómo se protege |
-| --- | --- | --- |
-| `0 ≤ reservado ≤ físico`, es decir, disponible ≥ 0 | RN-01 | En el dominio (`Existencia.reservar`) y en la base con `CHECK (reservado <= fisico)`, `CHECK (fisico >= 0)` y `CHECK (reservado >= 0)` |
-| Una solicitud solo cambia de estado por una transición permitida, y Cancelada y Despachada son finales | DD-02, RN-06 | `Solicitud.validarTransicion` con la tabla `TRANSICIONES`; cualquier otra responde 409 |
-| El reservado de un producto es la suma de lo que tienen reservado sus solicitudes confirmadas | RN-02, RN-03, RN-04, RN-05 | Reservar, liberar y despachar solo ocurren dentro de una transición de estado, en la misma transacción |
-| Todo cambio en físico o reservado deja exactamente un movimiento con su origen | RN-09, RN-10 | Saldo y movimiento se escriben en la misma transacción; `CHECK` de origen único e índice único parcial `(solicitud_id, producto_id, tipo)` |
-| Una solicitud no puede tener el mismo producto dos veces ni cantidades ≤ 0 | D-07, D-12 | `Solicitud.validarDetalles`, `UNIQUE (solicitud_id, producto_id)` y `CHECK (cantidad > 0)` |
+1. **El disponible nunca es negativo (RN-01).** Para cada producto se cumple siempre `0 ≤ reservado ≤ físico`.
+2. **Solo las solicitudes confirmadas comprometen existencias (RN-02 y RN-03).** El reservado de un producto es siempre igual a la suma de las cantidades de ese producto en sus solicitudes confirmadas. Un borrador, una cancelada o una despachada no reservan nada.
+3. **Una solicitud despachada no cambia (RN-06).** Despachada es un estado final, igual que Cancelada (D-15), y una solicitud solo cambia de estado por las transiciones permitidas (DD-02).
+4. **Todo cambio en las existencias queda registrado (RN-09).** No hay variación de físico o reservado sin su movimiento de inventario, con tipo, cantidad, fecha y origen.
+5. **Una misma operación no genera movimientos duplicados (RN-10).** Para una solicitud y un producto existe como máximo una `RESERVA`, una `LIBERACION` y una `SALIDA`, y cada entrada de mercancía se registra una sola vez.
 
-Las reglas de "cómo se llega" (por ejemplo, RN-07: no confirmar sin disponibilidad suficiente) son precondiciones de una operación; los invariantes de arriba son el estado que nunca debe romperse. Por eso los invariantes tienen doble protección: dominio y base de datos.
+Las demás reglas (RN-04, RN-05, RN-07 y RN-08) no las considero invariantes sino reglas de operación: dicen qué hace cada operación o cuándo se permite, y existen precisamente para que los cinco invariantes se mantengan.
 
-Pruebas: `esquema.e2e-spec.ts` intenta romper cada restricción con SQL directo y comprueba que PostgreSQL lo rechaza; `existencia.spec.ts` y `solicitud.spec.ts` prueban las reglas del dominio sin base de datos (incluida la tabla completa de 4 estados × 3 acciones).
+Por eso los invariantes se protegen dos veces: en las entidades de dominio (`Existencia` y `Solicitud`) y con restricciones de PostgreSQL (`CHECK (reservado <= fisico)`, índice único de movimientos por solicitud, producto y tipo, y `UNIQUE` de la clave de idempotencia). La prueba `esquema.e2e-spec.ts` intenta romperlas con SQL directo y comprueba que la base lo rechaza.
 
 ---
 
 ## 03. ¿Dónde deben residir las reglas de negocio y por qué?
 
-**En la capa de dominio del backend**, y los invariantes críticos **además** en la base de datos.
+**En la capa de dominio del backend**, dentro de las entidades: las transiciones de estado en `Solicitud` y la aritmética de existencias en `Existencia`. Los invariantes críticos se repiten además como restricciones en la base de datos.
 
-| Lugar | Qué hace con las reglas | Ejemplo |
-| --- | --- | --- |
-| Dominio (`*/dominio/entidades/`) | **Decide.** Es la fuente de verdad | `Existencia.reservar()`, `Solicitud.confirmar()` |
-| Aplicación (`*/aplicacion/servicios/`) | **Coordina**: abre la transacción, bloquea, llama al dominio y guarda. No contiene reglas | `ConfirmarSolicitudService` |
-| Infraestructura (controladores, DTO, repositorios) | Valida la **forma** de la entrada (tipos, campos obligatorios) y traduce errores de dominio a HTTP | `ValidationPipe`, `FiltroDeErrores` |
-| Base de datos | **Última defensa**: rechaza lo que nunca debería llegar | `CHECK (reservado <= fisico)` |
-| Frontend | **Refleja** las reglas para dar respuesta rápida, pero no decide | Oculta "Despachar" en un borrador (`lib/acciones-solicitud.ts`) |
+Por qué:
 
-Motivos:
-
-- **Un solo lugar para cambiar una regla.** Las transiciones están solo en `Solicitud` y la aritmética de cantidades solo en `Existencia`. Si en la revisión se pide un cambio funcional, se sabe dónde tocar.
-- **El dominio no depende de NestJS ni de TypeORM.** Son clases simples que se prueban con pruebas unitarias rápidas, sin base de datos.
-- **El frontend no es confiable como guardián.** Cualquiera puede llamar a la API directamente (con `curl` o Swagger). Si la regla viviera solo en la interfaz, se saltaría con facilidad. Si el frontend se equivoca, la API responde 409 igual.
-- **La base protege contra errores de programación.** Si mañana alguien escribe una operación nueva y olvida la validación, el `CHECK` impide que el disponible quede negativo.
+- **En el dominio**, porque así cada regla está en un solo lugar, no depende de NestJS ni de TypeORM y se prueba sin base de datos. Los servicios de aplicación solo coordinan (transacción, bloqueos, guardar) y los controladores solo validan la forma de la entrada.
+- **En la base de datos también**, como última defensa: si un error de programación se saltara la regla, un `CHECK` como `reservado <= fisico` rechaza la escritura.
+- **No en el frontend**, porque cualquiera puede llamar a la API directamente. La interfaz solo refleja las reglas (por ejemplo, oculta "Despachar" en un borrador) para dar respuesta rápida; quien decide es el backend.
 
 ---
 

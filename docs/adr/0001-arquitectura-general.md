@@ -1,9 +1,5 @@
 # ADR-0001: Arquitectura general
 
-- **Estado:** Aceptada
-- **Fecha:** 2026-12-12
-- **Relacionado con:** RNF-02, RNF-03, RNF-04; secciones 5 y 8 del enunciado
-
 ## Contexto
 
 Se necesita una aplicación web interna para inventario y despachos, con frontend responsive, API REST y base relacional. El enunciado pide separación de responsabilidades, SOLID, KISS, DRY y YAGNI, y dice explícitamente que *«la arquitectura seleccionada deberá responder a las necesidades reales del problema, evitando complejidad innecesaria»*.
@@ -13,8 +9,6 @@ Condiciones que pesan en la decisión:
 - **Tamaño:** tres módulos funcionales (inventario, solicitudes, dashboard) y seis tablas.
 - **Tiempo:** 16 horas para código, pruebas y documentación.
 - **Riesgo real:** la concurrencia sobre las existencias, no la escala ni la cantidad de usuarios.
-- **Revisión en vivo:** habrá que hacer un cambio funcional no previsto, así que las reglas deben estar en un lugar fácil de encontrar.
-- **Ejecución:** el evaluador corre el proyecto en su máquina.
 
 ## Alternativas consideradas
 
@@ -40,7 +34,7 @@ Diagramas en [arquitectura.md](../diagramas/arquitectura.md).
 
 - **Responde al riesgo real.** El problema de la prueba es la consistencia bajo concurrencia, y se resuelve con una transacción en una sola base. Un monolito con una base es la forma más simple de tener transacciones ACID. Con microservicios (C), reservar en un servicio y cambiar el estado en otro exigiría transacciones distribuidas o sagas: complejidad que el enunciado pide evitar.
 - **Separa lo que cambia por motivos distintos.** El dominio cambia si cambia una regla; la aplicación, si cambia un flujo; la infraestructura, si cambia la API o la base. Eso último no toca las reglas. Eso es responsabilidad única (la S de SOLID) aplicada por capa.
-- **Las reglas viven en un solo lugar.** Las transiciones de estado están en la entidad `Solicitud` y la aritmética de existencias en `Existencia`. Para el cambio en vivo de la revisión, se sabe dónde tocar. Con E (MVC plano) las reglas terminan repartidas entre controllers y services.
+- **Las reglas viven en un solo lugar.** Las transiciones de estado están en la entidad `Solicitud` y la aritmética de existencias en `Existencia`. Ante un cambio funcional, se sabe dónde tocar. Con E (MVC plano) las reglas terminan repartidas entre controllers y services.
 - **Proporción.** B (hexagonal + DDD completo) es válida para sistemas grandes, pero aquí agregaría interfaces de puertos, mappers y buses de comandos para tres módulos. Consume horas que deben ir a concurrencia, pruebas y documentación. Es la sobreingeniería que el enunciado desaconseja (KISS, YAGNI).
 - **Frontend separado.** D mezclaría UI y API en el mismo proceso. Separar Next.js de NestJS permite probar la API por sí sola con Supertest y documentada con Swagger, que el enunciado pide.
 - **Frontend delgado.** Las reglas viven en el backend; el frontend solo las refleja. Concentrar las llamadas HTTP en un módulo (`lib/api`) hace que un cambio de ruta se toque en un solo lugar, y no usar estado global evita una librería que seis pantallas no necesitan.

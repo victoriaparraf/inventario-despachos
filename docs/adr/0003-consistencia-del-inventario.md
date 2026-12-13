@@ -1,9 +1,5 @@
 # ADR-0003: Consistencia del inventario
 
-- **Estado:** Aceptada
-- **Fecha:** 2026-12-12
-- **Relacionado con:** RN-01, RN-07, RN-08, RN-10; preguntas 05, 06 y 07 del cuestionario; sección 9 del enunciado
-
 ## Contexto
 
 Es el problema central de la prueba. Hoy varios operadores pueden pedir a la vez productos del mismo inventario, y eso genera asignaciones duplicadas y despachos de mercancía que no existe. Hay tres riesgos concretos:

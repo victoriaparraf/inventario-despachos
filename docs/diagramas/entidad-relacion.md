@@ -7,7 +7,7 @@ erDiagram
     PRODUCTO ||--|| EXISTENCIA : "tiene"
     PRODUCTO ||--o{ MOVIMIENTO_INVENTARIO : "registra"
     PRODUCTO ||--o{ DETALLE_SOLICITUD : "aparece en"
-    SOLICITUD_DESPACHO ||--|{ DETALLE_SOLICITUD : "contiene"
+    SOLICITUD_DESPACHO ||--o{ DETALLE_SOLICITUD : "contiene"
     SOLICITUD_DESPACHO ||--o{ HISTORIAL_ESTADO_SOLICITUD : "registra"
     SOLICITUD_DESPACHO |o--o{ MOVIMIENTO_INVENTARIO : "origina"
 
@@ -133,6 +133,8 @@ Pedido de mercancía con su ciclo de vida.
 ### DETALLE_SOLICITUD
 
 Un renglón de la solicitud. Entidad débil que rompe la relación muchos a muchos entre solicitud y producto.
+
+Cardinalidad: una solicitud tiene **cero o más** renglones. Un borrador puede guardarse vacío y completarse después; el mínimo de un renglón se exige al **confirmar** (error `SolicitudSinRenglones`, CU-05), y lo controla el dominio, no la base.
 
 | Columna | Tipo | Restricción | Motivo |
 | --- | --- | --- | --- |
